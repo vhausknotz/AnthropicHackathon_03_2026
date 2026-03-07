@@ -1,0 +1,129 @@
+{
+  "id": "f7e12514-1d79-44e3-869b-c3bc0c64ddc9",
+  "name": "We need an internal portal where",
+  "createdAt": "2026-03-07T15:57:33.506032+00:00",
+  "updatedAt": "2026-03-07T16:05:18.007525+00:00",
+  "currentStage": "vision",
+  "idea": {
+    "description": "We need an internal portal where employees can report IT incidents, support teams can triage and resolve them, and important fixes can become tracked change requests with approvals and implementation planning",
+    "documents": [],
+    "createdAt": "2026-03-07T15:57:33.505971+00:00"
+  },
+  "conversation": [
+    {
+      "id": "73bccef6-a62b-441c-ba19-9b1d0881bc80",
+      "role": "user",
+      "content": "We need an internal portal where employees can report IT incidents, support teams can triage and resolve them, and important fixes can become tracked change requests with approvals and implementation planning",
+      "createdAt": "2026-03-07T15:58:19.151563+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "02615f1a-9012-4d41-b9da-66ee67f997d2",
+      "role": "assistant",
+      "content": "I turned your idea into an initial vision draft. Review it on the right, then approve it or keep refining in chat.",
+      "createdAt": "2026-03-07T15:58:30.960144+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    }
+  ],
+  "attachments": [],
+  "vision": {
+    "status": "in_review",
+    "problemStatement": "Our organization lacks a centralized system for managing IT incidents, resulting in fragmented communication, unclear escalation paths, and lost visibility into critical issues that need formal change management. This leads to prolonged downtime, duplicated efforts, and risk from untracked system changes.",
+    "targetUsers": [
+      "End-user employees reporting IT issues",
+      "IT support technicians handling incident resolution",
+      "IT managers overseeing service delivery",
+      "Change advisory board members approving system modifications"
+    ],
+    "valueProposition": "A unified IT service management platform that seamlessly transitions incidents from initial report through resolution to formal change management, providing complete visibility and control over IT operations while reducing resolution times and operational risk.",
+    "successMetrics": [
+      "Reduce average incident resolution time by 40%",
+      "Achieve 95% user satisfaction rating for IT support experience",
+      "Track 100% of critical fixes through formal change management",
+      "Decrease duplicate incident reports by 60%"
+    ],
+    "goals": [
+      {
+        "id": "VG-1",
+        "description": "Enable employees to easily submit and track IT incidents with automated routing based on category and severity"
+      },
+      {
+        "id": "VG-2",
+        "description": "Provide IT support teams with efficient triage tools, knowledge base integration, and collaboration features for faster resolution"
+      },
+      {
+        "id": "VG-3",
+        "description": "Automatically escalate qualifying incidents to formal change requests with built-in approval workflows"
+      },
+      {
+        "id": "VG-4",
+        "description": "Deliver comprehensive reporting and analytics on incident patterns, team performance, and change success rates"
+      },
+      {
+        "id": "VG-5",
+        "description": "Integrate with existing IT infrastructure tools to provide unified visibility across the technology stack"
+      },
+      {
+        "id": "VG-6",
+        "description": "Ensure compliance with ITIL best practices for incident and change management processes"
+      }
+    ],
+    "reviewIssues": [
+      {
+        "type": "alignment",
+        "severity": "error",
+        "message": "Target user 'fuuuck' appears to be invalid data and should be removed",
+        "affectedItems": [
+          "targetUsers"
+        ]
+      }
+    ],
+    "createdAt": "2026-03-07T15:57:33.506061+00:00",
+    "approvedAt": null
+  },
+  "requirements": {
+    "status": "draft",
+    "functional": [],
+    "nonFunctional": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T15:57:33.506077+00:00",
+    "approvedAt": null
+  },
+  "architecture": {
+    "status": "draft",
+    "components": [],
+    "dataModel": {},
+    "diagram": "",
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T15:57:33.506092+00:00",
+    "approvedAt": null
+  },
+  "backlog": {
+    "status": "draft",
+    "items": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T15:57:33.506105+00:00",
+    "approvedAt": null
+  },
+  "tests": {
+    "status": "draft",
+    "definitions": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T15:57:33.506116+00:00",
+    "approvedAt": null
+  },
+  "implement": {
+    "status": "draft",
+    "prompt": "",
+    "exportFormats": [
+      "markdown",
+      "json",
+      "clipboard"
+    ],
+    "generatedAt": null
+  }
+}

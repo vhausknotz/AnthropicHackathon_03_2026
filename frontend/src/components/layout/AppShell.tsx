@@ -190,21 +190,6 @@ export function AppShell() {
           className="relative flex min-h-0 shrink-0 flex-col border-l border-border bg-background transition-[width] duration-150"
           style={panelWidthStyle}
         >
-          <div className="absolute right-2 top-2 z-20">
-            <Button
-              size="icon"
-              variant="outline"
-              className="h-7 w-7 bg-background/90"
-              onClick={() => setRightCollapsed((prev) => !prev)}
-              title={rightCollapsed ? "Expand plan panel" : "Collapse plan panel"}
-            >
-              {rightCollapsed ? (
-                <PanelRightOpen className="h-3.5 w-3.5" />
-              ) : (
-                <PanelRightClose className="h-3.5 w-3.5" />
-              )}
-            </Button>
-          </div>
           {!rightCollapsed && (
             <PlanPanel
               project={project}
@@ -218,19 +203,7 @@ export function AppShell() {
           )}
         </section>
 
-        {rightCollapsed && (
-          <div className="absolute right-2 top-2 z-20">
-            <Button
-              size="icon"
-              variant="outline"
-              className="h-7 w-7 bg-background/90"
-              onClick={() => setRightCollapsed(false)}
-              title="Expand plan panel"
-            >
-              <PanelRightOpen className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        )}
+
       </main>
     </div>
   );

@@ -10,28 +10,28 @@
 
 :root {
   color-scheme: dark;
-  --background: 222.2 47.4% 8.8%;
-  --foreground: 210 40% 98%;
-  --muted: 217.2 32.6% 17.5%;
-  --muted-foreground: 215 20.2% 65.1%;
-  --border: 217.2 32.6% 22.5%;
-  --primary: 262 83% 68%;
-  --primary-foreground: 210 40% 98%;
-  --accent: 217.2 32.6% 17.5%;
-  --accent-foreground: 210 40% 98%;
+  --background: 350 40% 6%;
+  --foreground: 0 10% 95%;
+  --muted: 350 60% 12%;
+  --muted-foreground: 0 20% 65%;
+  --border: 350 50% 16%;
+  --primary: 345 70% 45%;
+  --primary-foreground: 0 10% 95%;
+  --accent: 350 60% 15%;
+  --accent-foreground: 0 10% 95%;
 }
 
 .light {
   color-scheme: light;
-  --background: 210 40% 98%;
-  --foreground: 222.2 47.4% 11.2%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --border: 214.3 31.8% 91.4%;
-  --primary: 222.2 47.4% 11.2%;
-  --primary-foreground: 210 40% 98%;
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222.2 47.4% 11.2%;
+  --background: 350 20% 98%;
+  --foreground: 350 40% 10%;
+  --muted: 350 20% 94%;
+  --muted-foreground: 350 10% 45%;
+  --border: 350 20% 88%;
+  --primary: 345 70% 45%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 350 20% 92%;
+  --accent-foreground: 350 40% 10%;
 }
 
 html,
@@ -44,5 +44,9 @@ body {
 }
 
 #root {
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }

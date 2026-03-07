@@ -1,0 +1,157 @@
+{
+  "id": "e35f282e-4ecc-4d45-ae1e-4587220dba02",
+  "name": "hello",
+  "createdAt": "2026-03-07T16:10:23.825965+00:00",
+  "updatedAt": "2026-03-07T16:11:45.008554+00:00",
+  "currentStage": "vision",
+  "idea": {
+    "description": "hello",
+    "documents": [],
+    "createdAt": "2026-03-07T16:10:23.825920+00:00"
+  },
+  "conversation": [
+    {
+      "id": "45adda1e-edd0-4ad0-bc10-3fe097d4e4a0",
+      "role": "user",
+      "content": "hello",
+      "createdAt": "2026-03-07T16:11:02.915521+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "79662a83-b039-456c-9980-d8b608bfc9e0",
+      "role": "assistant",
+      "content": "I turned your idea into an initial vision draft. Review it on the right, then approve it or keep refining in chat.",
+      "createdAt": "2026-03-07T16:11:45.008541+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    }
+  ],
+  "attachments": [],
+  "vision": {
+    "status": "in_review",
+    "problemStatement": "The project idea 'hello' is too vague and undefined to create a meaningful product vision. Without clear context about what problem this product would solve or what it would do, no actionable vision can be established.",
+    "targetUsers": [
+      "Product managers seeking to define unclear concepts",
+      "Development teams needing concrete direction"
+    ],
+    "valueProposition": "Transforms vague product concepts into structured, actionable visions that teams can execute against",
+    "successMetrics": [
+      "100% of undefined concepts converted to structured visions",
+      "90% reduction in project ambiguity"
+    ],
+    "goals": [
+      {
+        "id": "VG-1",
+        "description": "Clarify the actual problem the 'hello' product would solve for end users"
+      },
+      {
+        "id": "VG-2",
+        "description": "Define specific user personas who would benefit from the 'hello' product"
+      },
+      {
+        "id": "VG-3",
+        "description": "Establish measurable success criteria for the 'hello' product's impact"
+      },
+      {
+        "id": "VG-4",
+        "description": "Articulate the unique value the 'hello' product would deliver to its users"
+      },
+      {
+        "id": "VG-5",
+        "description": "Create actionable objectives that define what the 'hello' product will achieve"
+      }
+    ],
+    "reviewIssues": [
+      {
+        "type": "alignment",
+        "severity": "error",
+        "message": "Vision content doesn't align with the actual project idea 'hello' - the vision creates a meta-product about transforming vague concepts rather than defining what the 'hello' product itself should do",
+        "affectedItems": [
+          "problemStatement",
+          "targetUsers",
+          "valueProposition",
+          "successMetrics",
+          "VG-1",
+          "VG-2",
+          "VG-3",
+          "VG-4",
+          "VG-5"
+        ]
+      },
+      {
+        "type": "alignment",
+        "severity": "error",
+        "message": "Problem statement admits the project idea is 'too vague and undefined to create a meaningful product vision' but then creates a vision anyway - this is contradictory",
+        "affectedItems": [
+          "problemStatement"
+        ]
+      },
+      {
+        "type": "alignment",
+        "severity": "error",
+        "message": "Target users are generic roles rather than actual end users who would use the 'hello' product",
+        "affectedItems": [
+          "targetUsers"
+        ]
+      },
+      {
+        "type": "alignment",
+        "severity": "error",
+        "message": "All vision goals (VG-1 through VG-5) are about defining the product rather than what the product will actually accomplish for users",
+        "affectedItems": [
+          "VG-1",
+          "VG-2",
+          "VG-3",
+          "VG-4",
+          "VG-5"
+        ]
+      }
+    ],
+    "createdAt": "2026-03-07T16:10:23.825978+00:00",
+    "approvedAt": null
+  },
+  "requirements": {
+    "status": "draft",
+    "functional": [],
+    "nonFunctional": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:10:23.825985+00:00",
+    "approvedAt": null
+  },
+  "architecture": {
+    "status": "draft",
+    "components": [],
+    "dataModel": {},
+    "diagram": "",
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:10:23.825992+00:00",
+    "approvedAt": null
+  },
+  "backlog": {
+    "status": "draft",
+    "items": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:10:23.825999+00:00",
+    "approvedAt": null
+  },
+  "tests": {
+    "status": "draft",
+    "definitions": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:10:23.826004+00:00",
+    "approvedAt": null
+  },
+  "implement": {
+    "status": "draft",
+    "prompt": "",
+    "exportFormats": [
+      "markdown",
+      "json",
+      "clipboard"
+    ],
+    "generatedAt": null
+  }
+}

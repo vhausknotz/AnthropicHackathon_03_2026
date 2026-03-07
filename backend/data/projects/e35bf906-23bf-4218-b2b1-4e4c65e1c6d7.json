@@ -1,0 +1,356 @@
+{
+  "id": "e35bf906-23bf-4218-b2b1-4e4c65e1c6d7",
+  "name": "i want to make a shop",
+  "createdAt": "2026-03-07T16:27:54.623386+00:00",
+  "updatedAt": "2026-03-07T16:36:06.975913+00:00",
+  "currentStage": "requirements",
+  "idea": {
+    "description": "i want to make a shop website where the user can generate products and them order them",
+    "documents": [],
+    "createdAt": "2026-03-07T16:27:54.623335+00:00"
+  },
+  "conversation": [
+    {
+      "id": "50302c73-b912-4df7-bb78-845101b13142",
+      "role": "user",
+      "content": "i want to make a shop website where the user can generate products and them order them",
+      "createdAt": "2026-03-07T16:28:30.241638+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "74a13c4b-9aa1-4324-add6-5ae83e0dc05a",
+      "role": "assistant",
+      "content": "I turned your idea into an initial vision draft. Review it on the right, then approve it or keep refining in chat.",
+      "createdAt": "2026-03-07T16:29:13.768328+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "f1bcb45a-89ad-4740-988c-0c4d420abfb7",
+      "role": "user",
+      "content": "hmm refine the value part",
+      "createdAt": "2026-03-07T16:32:36.298915+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "155f57ab-c4fc-497c-a88f-b1a5da345260",
+      "role": "assistant",
+      "content": "I'd like to help refine the value proposition, but I need to understand what specific aspect you'd like me to focus on. The current value prop emphasizes being 'the only platform' for AI-generated custom products.",
+      "createdAt": "2026-03-07T16:32:41.657531+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": [
+        {
+          "id": "value-refinement",
+          "prompt": "What aspect of the value proposition would you like me to refine?",
+          "options": [
+            {
+              "id": "differentiation",
+              "label": "Strengthen competitive differentiation"
+            },
+            {
+              "id": "benefits",
+              "label": "Focus more on customer benefits"
+            },
+            {
+              "id": "specificity",
+              "label": "Make it more specific to target users"
+            },
+            {
+              "id": "simplicity",
+              "label": "Simplify the language"
+            }
+          ],
+          "allowMultiple": false,
+          "allowCustom": true
+        }
+      ]
+    },
+    {
+      "id": "fc08bd2f-6705-4b5f-87e1-2a0e49bf8659",
+      "role": "user",
+      "content": "Make it more specific to target users",
+      "createdAt": "2026-03-07T16:35:26.611504+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    }
+  ],
+  "attachments": [],
+  "vision": {
+    "status": "approved",
+    "problemStatement": "Customers struggle to find products that perfectly match their specific needs and preferences, being limited to pre-made items that may not fully satisfy their requirements. Traditional e-commerce offers fixed products with limited customization options.",
+    "targetUsers": [
+      "Creative individuals seeking unique personalized products",
+      "Small business owners needing custom merchandise",
+      "Gift buyers wanting one-of-a-kind items"
+    ],
+    "valueProposition": "The only platform where customers can generate completely custom products using AI/design tools and seamlessly order them, eliminating the gap between imagination and reality",
+    "successMetrics": [
+      "90% of generated products result in successful orders",
+      "Average time from product generation to order completion under 10 minutes",
+      "Customer satisfaction score above 4.5/5 for generated products"
+    ],
+    "goals": [
+      {
+        "id": "VG-1",
+        "description": "Enable intuitive product generation through user-friendly design tools or AI assistance"
+      },
+      {
+        "id": "VG-2",
+        "description": "Provide real-time preview of generated products with accurate pricing"
+      },
+      {
+        "id": "VG-3",
+        "description": "Streamline ordering process from generated product to checkout in minimal steps"
+      },
+      {
+        "id": "VG-4",
+        "description": "Establish reliable fulfillment network for custom-generated products"
+      },
+      {
+        "id": "VG-5",
+        "description": "Ensure generated products meet quality standards and customer expectations"
+      },
+      {
+        "id": "VG-6",
+        "description": "Create scalable platform that can handle diverse product categories and customization types"
+      }
+    ],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:27:54.623400+00:00",
+    "approvedAt": "2026-03-07T16:31:56.049732+00:00"
+  },
+  "requirements": {
+    "status": "draft",
+    "functional": [
+      {
+        "id": "FR-1",
+        "title": "AI-powered product generation for creative projects",
+        "description": "Creative individuals must be able to generate custom products by describing their artistic vision, mood, or style preferences that the AI converts into unique designs for personal expression or artistic projects",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1"
+        ]
+      },
+      {
+        "id": "FR-2",
+        "title": "Business branding design tools",
+        "description": "Small business owners must access professional design tools to create branded merchandise with company logos, colors, and messaging that maintains brand consistency across products",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1"
+        ]
+      },
+      {
+        "id": "FR-3",
+        "title": "Gift personalization interface",
+        "description": "Gift buyers must be able to personalize products with recipient names, photos, special dates, and custom messages to create meaningful one-of-a-kind presents",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1"
+        ]
+      },
+      {
+        "id": "FR-4",
+        "title": "Real-time product preview",
+        "description": "The system must display live 3D or high-quality 2D previews of generated products that update immediately as users make modifications",
+        "priority": "must",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-5",
+        "title": "Transparent pricing for custom orders",
+        "description": "The system must show clear pricing breakdowns for small business bulk orders and individual custom items, with volume discounts and rush order options clearly displayed",
+        "priority": "must",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-6",
+        "title": "Express ordering for gift deadlines",
+        "description": "Gift buyers must be able to select expedited production and shipping options with guaranteed delivery dates for special occasions and events",
+        "priority": "must",
+        "tracesTo": [
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-7",
+        "title": "Streamlined checkout process",
+        "description": "The system must provide a simplified checkout flow with guest options, saved payment methods, and minimal required fields to complete orders",
+        "priority": "must",
+        "tracesTo": [
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-8",
+        "title": "Creative product categories",
+        "description": "The platform must support product categories popular with creative users and small businesses including apparel, accessories, stickers, business cards, signage, and home decor",
+        "priority": "must",
+        "tracesTo": [
+          "VG-6"
+        ]
+      },
+      {
+        "id": "FR-9",
+        "title": "Order tracking with delivery updates",
+        "description": "Users must receive real-time updates on order status with special attention to delivery timing for gift orders and business event deadlines",
+        "priority": "should",
+        "tracesTo": [
+          "VG-4"
+        ]
+      },
+      {
+        "id": "FR-10",
+        "title": "Quality validation system",
+        "description": "The system must validate generated designs against production constraints and quality standards before allowing order placement",
+        "priority": "must",
+        "tracesTo": [
+          "VG-5"
+        ]
+      },
+      {
+        "id": "FR-11",
+        "title": "Business account features",
+        "description": "Small business users should access bulk ordering, team collaboration tools, brand asset storage, and order history for repeat business needs",
+        "priority": "should",
+        "tracesTo": [
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-12",
+        "title": "Creative inspiration templates",
+        "description": "The system should provide templates and starting points tailored to creative projects, business branding needs, and popular gift occasions to accelerate the design process",
+        "priority": "should",
+        "tracesTo": [
+          "VG-1"
+        ]
+      },
+      {
+        "id": "FR-13",
+        "title": "Fulfillment partner integration",
+        "description": "The platform must integrate with multiple printing/manufacturing partners to automatically route orders based on product type, location, and capacity",
+        "priority": "must",
+        "tracesTo": [
+          "VG-4"
+        ]
+      }
+    ],
+    "nonFunctional": [
+      {
+        "id": "NFR-1",
+        "title": "Product generation response time",
+        "description": "AI-powered product generation must complete within 30 seconds, and real-time preview updates must render within 2 seconds of user input",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1",
+          "VG-2"
+        ]
+      },
+      {
+        "id": "NFR-2",
+        "title": "Order completion time target",
+        "description": "The complete flow from product generation to order placement must be achievable within 10 minutes for 90% of users",
+        "priority": "must",
+        "tracesTo": [
+          "VG-3"
+        ]
+      },
+      {
+        "id": "NFR-3",
+        "title": "Platform scalability",
+        "description": "The system must handle concurrent product generation for up to 10,000 users and support adding new product categories without requiring architectural changes",
+        "priority": "must",
+        "tracesTo": [
+          "VG-6"
+        ]
+      },
+      {
+        "id": "NFR-4",
+        "title": "Preview image quality",
+        "description": "Product previews must be rendered at minimum 1080p resolution with accurate color representation and realistic material textures",
+        "priority": "should",
+        "tracesTo": [
+          "VG-2",
+          "VG-5"
+        ]
+      },
+      {
+        "id": "NFR-5",
+        "title": "Cross-device compatibility",
+        "description": "The platform must provide consistent functionality across desktop, tablet, and mobile devices with responsive design and touch-optimized interfaces",
+        "priority": "should",
+        "tracesTo": [
+          "VG-1",
+          "VG-3"
+        ]
+      },
+      {
+        "id": "NFR-6",
+        "title": "Order accuracy rate",
+        "description": "90% of generated products must result in successful orders that meet customer expectations without quality issues or returns",
+        "priority": "must",
+        "tracesTo": [
+          "VG-5"
+        ]
+      },
+      {
+        "id": "NFR-7",
+        "title": "System availability",
+        "description": "The platform must maintain 99.5% uptime during business hours with graceful degradation of non-critical features during peak loads",
+        "priority": "should",
+        "tracesTo": [
+          "VG-4",
+          "VG-6"
+        ]
+      }
+    ],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:27:54.623409+00:00",
+    "approvedAt": null
+  },
+  "architecture": {
+    "status": "draft",
+    "components": [],
+    "dataModel": {},
+    "diagram": "",
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:27:54.623418+00:00",
+    "approvedAt": null
+  },
+  "backlog": {
+    "status": "draft",
+    "items": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:27:54.623427+00:00",
+    "approvedAt": null
+  },
+  "tests": {
+    "status": "draft",
+    "definitions": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:27:54.623434+00:00",
+    "approvedAt": null
+  },
+  "implement": {
+    "status": "draft",
+    "prompt": "",
+    "exportFormats": [
+      "markdown",
+      "json",
+      "clipboard"
+    ],
+    "generatedAt": null
+  }
+}

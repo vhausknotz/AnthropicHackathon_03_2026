@@ -39,12 +39,22 @@ export function MessageList({
 
   if (!isLoading && messages.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <div className="max-w-md rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-5 py-6 text-center">
-          <div className="text-sm font-medium text-slate-900">Start planning</div>
-          <div className="mt-2 text-sm text-slate-500">
-            Create or select a project, upload any supporting files, then describe the product
-            you want to build.
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start gap-2">
+          <div className="mt-1 flex h-6 w-6 items-center flex-shrink-0 justify-center rounded-full bg-primary text-primary-foreground">
+            <Bot className="h-3 w-3" />
+          </div>
+          <div className="flex flex-col min-w-0 flex-1 items-start">
+            <span className="mb-0.5 text-[11px] font-semibold text-muted-foreground ml-1">
+              Cherry
+            </span>
+            <div className="max-w-xl rounded-lg border border-border bg-background text-foreground px-3 py-2 text-sm shadow-sm">
+              <p className="whitespace-pre-line">
+                Hi! I'm Cherry, your SDLC planning AI. 
+                <br/><br/>
+                Please describe the product or feature you want to build. You can also upload any supporting documents.
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -60,12 +70,16 @@ export function MessageList({
         return (
           <div
             key={message.id}
-            className="flex items-start gap-2"
+            className={`flex items-start gap-2 ${isUser ? 'flex-row-reverse' : ''}`}
           >
-            <div className="mt-1 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-white">
+            <div className="mt-1 flex h-6 w-6 items-center flex-shrink-0 justify-center rounded-full bg-primary text-primary-foreground">
               <Icon className="h-3 w-3" />
             </div>
-            <MessageBubble
+            <div className={`flex flex-col min-w-0 flex-1 ${isUser ? 'items-end' : 'items-start'}`}>
+              <span className={`mb-0.5 text-[11px] font-semibold text-muted-foreground ${isUser ? 'mr-1' : 'ml-1'}`}>
+                {isUser ? "You" : "Cherry"}
+              </span>
+              <MessageBubble
               role={message.role}
               content={message.content}
               questions={message.questions}
@@ -78,6 +92,7 @@ export function MessageList({
               onAnswerQuestion={onAnswerQuestion}
               onStop={message.id === activePromptMessageId ? onStopMessage : undefined}
             />
+            </div>
           </div>
         );
       })}

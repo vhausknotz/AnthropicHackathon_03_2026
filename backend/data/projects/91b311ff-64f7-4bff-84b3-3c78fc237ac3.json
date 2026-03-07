@@ -1,0 +1,76 @@
+{
+  "id": "91b311ff-64f7-4bff-84b3-3c78fc237ac3",
+  "name": "i want to build a website",
+  "createdAt": "2026-03-07T16:13:46.379228+00:00",
+  "updatedAt": "2026-03-07T16:22:53.951009+00:00",
+  "currentStage": "idea",
+  "idea": {
+    "description": "i want to build a website that can generate products you can buy after generting them",
+    "documents": [],
+    "createdAt": "2026-03-07T16:13:46.379176+00:00"
+  },
+  "conversation": [
+    {
+      "id": "6fc41ebd-49d0-459a-aad3-4fba19964078",
+      "role": "user",
+      "content": "i want to build a website that can generate products you can buy after generting them",
+      "createdAt": "2026-03-07T16:22:53.938259+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    }
+  ],
+  "attachments": [],
+  "vision": {
+    "status": "draft",
+    "problemStatement": "",
+    "targetUsers": [],
+    "valueProposition": "",
+    "successMetrics": [],
+    "goals": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:13:46.379248+00:00",
+    "approvedAt": null
+  },
+  "requirements": {
+    "status": "draft",
+    "functional": [],
+    "nonFunctional": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:13:46.379262+00:00",
+    "approvedAt": null
+  },
+  "architecture": {
+    "status": "draft",
+    "components": [],
+    "dataModel": {},
+    "diagram": "",
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:13:46.379277+00:00",
+    "approvedAt": null
+  },
+  "backlog": {
+    "status": "draft",
+    "items": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:13:46.379289+00:00",
+    "approvedAt": null
+  },
+  "tests": {
+    "status": "draft",
+    "definitions": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:13:46.379300+00:00",
+    "approvedAt": null
+  },
+  "implement": {
+    "status": "draft",
+    "prompt": "",
+    "exportFormats": [
+      "markdown",
+      "json",
+      "clipboard"
+    ],
+    "generatedAt": null
+  }
+}

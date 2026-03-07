@@ -12,11 +12,6 @@ export function LoadingSpinner({ label, compact }: LoadingSpinnerProps) {
       </span>
       <span className="inline-flex items-center gap-1">
         {label ?? "Working"}
-        <span className="inline-flex gap-0.5">
-          <span className="h-1 w-1 animate-bounce rounded-full bg-primary [animation-delay:-0.2s]" />
-          <span className="h-1 w-1 animate-bounce rounded-full bg-primary [animation-delay:-0.1s]" />
-          <span className="h-1 w-1 animate-bounce rounded-full bg-primary" />
-        </span>
       </span>
     </div>
   );

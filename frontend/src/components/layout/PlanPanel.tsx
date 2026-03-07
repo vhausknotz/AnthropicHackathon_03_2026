@@ -36,7 +36,7 @@ export function PlanPanel({
   onExportStage,
 }: PlanPanelProps) {
   const [editingStage, setEditingStage] = useState<StageId | null>(null);
-  const [editorValue, setEditorValue] = useState("");
+  const [editorValue, setEditorValue] = useState<any>(null);
   const [editorError, setEditorError] = useState<string | null>(null);
 
   const operationHint = (stage: StageId): string | null => {
@@ -63,22 +63,14 @@ export function PlanPanel({
     if (!editableStageData) return;
     setEditingStage(stage);
     setEditorError(null);
-    setEditorValue(JSON.stringify(editableStageData[stage], null, 2));
+    setEditorValue(JSON.parse(JSON.stringify(editableStageData[stage])));
   };
 
   const saveManualEdit = async () => {
-    if (!editingStage) return;
-    let parsed: EditableStageData;
-    try {
-      parsed = JSON.parse(editorValue) as EditableStageData;
-    } catch (error) {
-      setEditorError((error as Error).message);
-      return;
-    }
-
+    if (!editingStage || !editorValue) return;
     try {
       setEditorError(null);
-      await onSaveStage(editingStage, parsed);
+      await onSaveStage(editingStage, editorValue);
       setEditingStage(null);
     } catch (error) {
       setEditorError(`Save failed: ${(error as Error).message}`);
@@ -360,6 +352,114 @@ function StageBody({ children }: { children: ReactNode }) {
   return <div className="space-y-3">{children}</div>;
 }
 
+function RecursiveEditor({ data, onChange }: { data: any; onChange: (val: any) => void }) {
+  if (typeof data === "string") {
+    return (
+      <Textarea
+        value={data}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-h-[40px] text-[11px] font-sans mb-1 bg-background/50"
+      />
+    );
+  }
+  if (typeof data === "number") {
+    return (
+      <input
+        type="number"
+        value={data}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="h-7 rounded-sm border border-border bg-background/50 px-2 text-[11px] mb-1"
+      />
+    );
+  }
+  if (typeof data === "boolean") {
+    return (
+      <input
+        type="checkbox"
+        checked={data}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mb-1"
+      />
+    );
+  }
+  if (Array.isArray(data)) {
+    return (
+      <div className="pl-2 border-l-2 border-border/50 mb-2 space-y-2 mt-1">
+        {data.map((item, idx) => (
+          <div key={idx} className="relative group bg-muted/20 p-2 rounded-sm">
+            <div className="absolute right-1 top-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-5 text-[9px] px-2 text-red-500 hover:text-red-600 hover:bg-red-500/10"
+                onClick={() => {
+                  const copy = [...data];
+                  copy.splice(idx, 1);
+                  onChange(copy);
+                }}
+              >
+                Remove
+              </Button>
+            </div>
+            <RecursiveEditor
+              data={item}
+              onChange={(val) => {
+                const copy = [...data];
+                copy[idx] = val;
+                onChange(copy);
+              }}
+            />
+          </div>
+        ))}
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-6 text-[10px]"
+          onClick={() => {
+            const newItem =
+              data.length > 0
+                ? typeof data[0] === "string"
+                  ? ""
+                  : JSON.parse(JSON.stringify(data[data.length - 1]))
+                : "";
+            if (typeof newItem === "object" && newItem !== null) {
+              if ("id" in newItem) newItem.id = `NEW-${Math.floor(Math.random() * 1000)}`;
+            }
+            onChange([...data, newItem]);
+          }}
+        >
+          + Add Item
+        </Button>
+      </div>
+    );
+  }
+  if (typeof data === "object" && data !== null) {
+    return (
+      <div className="pl-2 border-l-2 border-border/50 mb-2 space-y-2 mt-1">
+        {Object.entries(data).map(([k, v]) => {
+          if (k === "id" || k === "status" || k === "reviewIssues" || k === "createdAt" || k === "approvedAt") {
+            return null; // Skip readonly/system fields
+          }
+          return (
+            <div key={k} className="flex flex-col">
+              <span className="text-[10px] uppercase font-semibold text-muted-foreground mb-1">
+                {k.replace(/([A-Z])/g, " $1").trim()}
+              </span>
+              <RecursiveEditor
+                data={v}
+                onChange={(val) => {
+                  onChange({ ...data, [k]: val });
+                }}
+              />
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  return null;
+}
+
 function InlineEditorHint({
   stage,
   isEditing,
@@ -373,48 +473,53 @@ function InlineEditorHint({
 }: {
   stage: StageId;
   isEditing: boolean;
-  value: string;
+  value: any;
   error: string | null;
   isSaving?: boolean;
   onBeginEdit: () => void;
-  onChange: (value: string) => void;
+  onChange: (value: any) => void;
   onCancel: () => void;
   onSave: () => void;
 }) {
+  if (!isEditing) {
+    return (
+      <div className="mt-4 flex justify-end">
+        <Button size="sm" variant="outline" onClick={onBeginEdit} className="h-7 text-[11px]">
+          Edit {stage} manually
+        </Button>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-2 rounded-2xl border border-border bg-background/70 p-3">
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-primary">
-        Inline manual edit
+    <div className="space-y-3 rounded-xl border border-border bg-background px-4 py-4 mt-4 shadow-sm">
+      <div>
+        <div className="text-[12px] font-semibold tracking-wide text-foreground">
+          Editing {stage}
+        </div>
+        <div className="text-[11px] text-muted-foreground">
+          Make manual changes to the plan below. Cherry will re-review after you save.
+        </div>
       </div>
-      <div className="text-[11px] text-muted-foreground">
-        Click in the text box to edit the {stage} JSON directly, then save or cancel. Cherry re-reviews and cascades after save.
+      
+      <div className="max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
+        {value && <RecursiveEditor data={value} onChange={onChange} />}
       </div>
-      <Textarea
-        value={value}
-        readOnly={!isEditing}
-        rows={isEditing ? 16 : 6}
-        className={isEditing ? "font-mono text-[11px]" : "cursor-text font-mono text-[11px] opacity-80"}
-        onClick={() => {
-          if (!isEditing) onBeginEdit();
-        }}
-        onChange={(event) => onChange(event.target.value)}
-      />
+
       {error ? (
-        <div className="rounded-lg border border-red-300/50 bg-red-500/10 px-2 py-1 text-[11px] text-red-700 dark:text-red-200">
-          Invalid JSON: {error}
+        <div className="rounded-md border border-red-300/50 bg-red-500/10 px-3 py-2 text-[11px] text-red-700 dark:text-red-200">
+          Error: {error}
         </div>
       ) : null}
-      {isEditing ? (
-        <div className="flex items-center justify-end gap-2">
-          <Button size="sm" variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button size="sm" onClick={onSave} disabled={isSaving}>
-            <Save className="mr-1 h-3.5 w-3.5" />
-            {isSaving ? "Saving..." : "Save"}
-          </Button>
-        </div>
-      ) : null}
+      
+      <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+        <Button size="sm" variant="ghost" onClick={onCancel} className="h-8">
+          Cancel
+        </Button>
+        <Button size="sm" onClick={onSave} disabled={isSaving} className="h-8">
+          {isSaving ? "Saving..." : "Save changes"}
+        </Button>
+      </div>
     </div>
   );
 }
