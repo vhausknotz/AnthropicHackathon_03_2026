@@ -12,6 +12,7 @@ from agents.reviewer import ReviewerAgent
 from config import MAX_REFINEMENT_CYCLES
 from models import (
     ChatOperation,
+    ChatQuestion,
     Project,
     ReviewIssue,
     ReviewIssueSeverity,
@@ -149,6 +150,58 @@ class PipelineService:
         self.project_service.save_project(project)
         return project, stage_issues
 
+    async def run_fix_issue(
+        self,
+        project: Project,
+        stage: Stage,
+        issue: ReviewIssue,
+        progress: Callable[[str], None] | None = None,
+    ) -> tuple[Project, list[ReviewIssue]]:
+        """Refine a stage against a specific review issue and persist the updated review state."""
+        logger.info("Starting targeted fix for %s: %s", stage.value, issue.message)
+        current_issues = [issue]
+
+        for cycle in range(MAX_REFINEMENT_CYCLES + 1):
+            await self._checkpoint(progress, f"Fixing {stage.value} ({cycle + 1}/{MAX_REFINEMENT_CYCLES + 1})")
+            raw = await self.generator.refine(project, stage, current_issues)
+            project = self._apply_generation(project, stage, raw)
+            self.project_service.save_project(project)
+
+            await self._checkpoint(progress, f"Reviewing {stage.value} after fix")
+            current_issues = await self.run_review(project, stage, progress=progress)
+            blocking_errors = [
+                candidate
+                for candidate in current_issues
+                if candidate.severity == ReviewIssueSeverity.ERROR
+            ]
+            if not blocking_errors:
+                break
+
+        project = self.project_service.get_project(project.id)
+        return project, current_issues
+
+    async def run_manual_stage_update(
+        self,
+        project_id: str,
+        stage: Stage,
+        data: dict[str, Any],
+        progress: Callable[[str], None] | None = None,
+    ) -> tuple[Project, list[ReviewIssue], list[Stage]]:
+        await self._checkpoint(progress, f"Saving {stage.value}")
+        project = self.project_service.update_stage(project_id, stage, data, approve=False)
+
+        await self._checkpoint(progress, f"Reviewing {stage.value}")
+        issues = await self.run_review(project, stage, progress=progress)
+        project = self.project_service.get_project(project.id)
+
+        cascaded_stages: list[Stage] = []
+        downstream = await self.planner.plan_cascade(project, stage)
+        if downstream:
+            project, stage_issues = await self.run_cascade(project, stage, progress=progress)
+            cascaded_stages = [Stage(name) for name in stage_issues.keys()]
+
+        return project, issues, cascaded_stages
+
     async def run_chat_refinement(
         self,
         project: Project,
@@ -190,6 +243,7 @@ class PipelineService:
 
         stage_value = result.get("stage")
         data = result.get("data", {}) or {}
+        questions = self._parse_questions(result.get("questions"))
         assistant_message = result.get(
             "assistantMessage",
             "I reviewed your request and updated the plan.",
@@ -224,6 +278,7 @@ class PipelineService:
                     reviewIssueCount=0,
                     cascadedStages=[],
                     summary="No direct stage changes were applied.",
+                    questions=questions,
                 ),
             )
 
@@ -251,6 +306,7 @@ class PipelineService:
                 reviewIssueCount=len(issues),
                 cascadedStages=cascaded_stages,
                 summary=summary,
+                questions=questions,
             ),
         )
 
@@ -275,3 +331,15 @@ class PipelineService:
         new_stage = model_cls.model_validate(merged)
         project.set_stage_data(stage, new_stage)
         return project
+
+    @staticmethod
+    def _parse_questions(raw_questions: Any) -> list[ChatQuestion]:
+        if not raw_questions:
+            return []
+        questions: list[ChatQuestion] = []
+        for raw_question in raw_questions:
+            try:
+                questions.append(ChatQuestion.model_validate(raw_question))
+            except Exception:
+                continue
+        return questions

@@ -34,6 +34,8 @@ class OperationType(str, Enum):
     REVIEW = "review"
     CASCADE = "cascade"
     IMPLEMENT = "implement"
+    FIX = "fix"
+    SAVE_STAGE = "save_stage"
 
 
 class OperationStatus(str, Enum):
@@ -160,6 +162,7 @@ class ChatMessage(BaseModel):
     created_at: str = Field(default_factory=lambda: _now(), alias="createdAt")
     edited_from_id: str | None = Field(default=None, alias="editedFromId")
     superseded: bool = False
+    questions: list["ChatQuestion"] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True}
 
@@ -246,6 +249,24 @@ class Implement(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class ChatQuestionOption(BaseModel):
+    id: str
+    label: str
+
+
+class ChatQuestion(BaseModel):
+    id: str
+    prompt: str
+    options: list[ChatQuestionOption] = Field(default_factory=list)
+    allow_multiple: bool = Field(default=False, alias="allowMultiple")
+    allow_custom: bool = Field(default=True, alias="allowCustom")
+
+    model_config = {"populate_by_name": True}
+
+
+ChatMessage.model_rebuild()
+
+
 # ---------------------------------------------------------------------------
 # Root project model
 # ---------------------------------------------------------------------------
@@ -307,11 +328,12 @@ class GenerateResponse(BaseModel):
 
 class ChatOperation(BaseModel):
     stage: Stage
-    action: str  # refine | guide
+    action: str  # generate | refine | guide | fix
     operation_id: str | None = Field(default=None, alias="operationId")
     review_issue_count: int = Field(default=0, alias="reviewIssueCount")
     cascaded_stages: list[Stage] = Field(default_factory=list, alias="cascadedStages")
     summary: str = ""
+    questions: list[ChatQuestion] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True}
 
@@ -333,6 +355,14 @@ class StartOperationRequest(BaseModel):
     edited_from_id: str | None = Field(default=None, alias="editedFromId")
 
     model_config = {"populate_by_name": True}
+
+
+class FixIssueRequest(BaseModel):
+    issue: ReviewIssue
+
+
+class SaveStageOperationRequest(BaseModel):
+    data: dict[str, Any]
 
 
 class OperationRecord(BaseModel):

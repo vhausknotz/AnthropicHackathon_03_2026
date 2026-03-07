@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 import logging
 from abc import ABC, abstractmethod
-from pathlib import Path
 from typing import Any
 
 import anthropic
+import httpx
 
 from config import ANTHROPIC_API_KEY, CLAUDE_MODEL, PROMPTS_DIR
 from models import Project
@@ -18,7 +18,10 @@ class BaseAgent(ABC):
     """Abstract base for all LLM-backed agents."""
 
     def __init__(self, model: str | None = None):
-        self.client = anthropic.AsyncAnthropic(api_key=ANTHROPIC_API_KEY)
+        self.client = anthropic.AsyncAnthropic(
+            api_key=ANTHROPIC_API_KEY,
+            http_client=httpx.AsyncClient(trust_env=False),
+        )
         self.model = model or CLAUDE_MODEL
 
     def _load_prompt(self, filename: str) -> str:
@@ -38,12 +41,15 @@ class BaseAgent(ABC):
     ) -> Any:
         """Call Claude and parse the JSON response. Retries once on parse failure."""
         for attempt in range(2):
-            response = await self.client.messages.create(
-                model=self.model,
-                max_tokens=max_tokens,
-                system=system_prompt,
-                messages=[{"role": "user", "content": user_message}],
-            )
+            try:
+                response = await self.client.messages.create(
+                    model=self.model,
+                    max_tokens=max_tokens,
+                    system=system_prompt,
+                    messages=[{"role": "user", "content": user_message}],
+                )
+            except Exception as exc:
+                raise
             text = response.content[0].text
 
             try:

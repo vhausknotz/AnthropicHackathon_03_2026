@@ -35,14 +35,14 @@ export function PlanSectionCard({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <Card className={cn("w-full", isActive && "ring-2 ring-indigo-200")}>
+    <Card className={cn("w-full", isActive && "ring-2 ring-primary/30")}>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <button
           type="button"
           className="flex min-w-0 items-center gap-2 text-left"
           onClick={() => setIsOpen((prev) => !prev)}
         >
-          {isOpen ? <ChevronDown className="h-4 w-4 text-slate-500" /> : <ChevronRight className="h-4 w-4 text-slate-500" />}
+          {isOpen ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
           <div className="min-w-0">
             <CardTitle>{title}</CardTitle>
             {subtitle && (
@@ -65,14 +65,14 @@ export function PlanSectionCard({
               {errors.map((issue, i) => (
                 <div
                   key={i}
-                  className="flex items-start justify-between gap-2 rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700"
+                  className="flex items-start justify-between gap-2 rounded border border-red-300/50 bg-red-500/10 px-2 py-1 text-xs text-red-700 dark:text-red-200"
                 >
                   <span>{issue.message}</span>
                   {onFixIssue ? (
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-6 border-red-200 bg-white px-2 text-[10px] text-red-700 hover:bg-red-100"
+                      className="h-6 border-red-300/50 bg-background px-2 text-[10px] text-red-700 hover:bg-red-500/10 dark:text-red-200"
                       onClick={() => onFixIssue(issue)}
                     >
                       Fix
@@ -87,14 +87,14 @@ export function PlanSectionCard({
               {warnings.map((issue, i) => (
                 <div
                   key={i}
-                  className="flex items-start justify-between gap-2 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-700"
+                  className="flex items-start justify-between gap-2 rounded border border-amber-300/50 bg-amber-500/10 px-2 py-1 text-xs text-amber-700 dark:text-amber-200"
                 >
                   <span>{issue.message}</span>
                   {onFixIssue ? (
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-6 border-amber-200 bg-white px-2 text-[10px] text-amber-700 hover:bg-amber-100"
+                      className="h-6 border-amber-300/50 bg-background px-2 text-[10px] text-amber-700 hover:bg-amber-500/10 dark:text-amber-200"
                       onClick={() => onFixIssue(issue)}
                     >
                       Fix
@@ -104,7 +104,7 @@ export function PlanSectionCard({
               ))}
             </div>
           )}
-          <div className="text-xs text-slate-700">{children}</div>
+          <div className="text-xs text-foreground">{children}</div>
         </CardContent>
       ) : null}
     </Card>

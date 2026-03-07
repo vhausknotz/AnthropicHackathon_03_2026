@@ -67,6 +67,16 @@ export async function fetchProjectAttachments(
   return json(res);
 }
 
+export async function deleteProjectAttachment(
+  projectId: string,
+  attachmentId: string,
+): Promise<Project> {
+  const res = await fetch(`${BASE}/projects/${projectId}/attachments/${attachmentId}`, {
+    method: "DELETE",
+  });
+  return json(res);
+}
+
 // ---------------------------------------------------------------------------
 // Generation & Review
 // ---------------------------------------------------------------------------
@@ -114,6 +124,19 @@ export async function startChatOperation(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message, stage, editedFromId }),
+  });
+  return json(res);
+}
+
+export async function startFixIssueOperation(
+  projectId: string,
+  stage: StageId,
+  issue: ReviewIssue,
+): Promise<OperationRecord> {
+  const res = await fetch(`${BASE}/projects/${projectId}/operations/fix/${stage}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ issue }),
   });
   return json(res);
 }
@@ -187,6 +210,19 @@ export async function startCascadeOperation(
   return json(res);
 }
 
+export async function startSaveStageOperation(
+  projectId: string,
+  stage: StageId,
+  data: Record<string, unknown>,
+): Promise<OperationRecord> {
+  const res = await fetch(`${BASE}/projects/${projectId}/operations/save/${stage}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ data }),
+  });
+  return json(res);
+}
+
 // ---------------------------------------------------------------------------
 // Traceability
 // ---------------------------------------------------------------------------
@@ -239,6 +275,16 @@ export async function exportImplement(
   const res = await fetch(
     `${BASE}/projects/${projectId}/implement/export?format=${format}`,
   );
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.text();
+}
+
+export async function exportStage(
+  projectId: string,
+  stage: StageId,
+  format: "markdown" = "markdown",
+): Promise<string> {
+  const res = await fetch(`${BASE}/projects/${projectId}/export/${stage}?format=${format}`);
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   return res.text();
 }

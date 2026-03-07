@@ -140,6 +140,7 @@ class ProjectService:
         content: str,
         *,
         edited_from_id: str | None = None,
+        questions: list | None = None,
         save: bool = True,
     ) -> Project:
         if edited_from_id:
@@ -148,7 +149,12 @@ class ProjectService:
                     message.superseded = True
                     break
         project.conversation.append(
-            ChatMessage(role=role, content=content, editedFromId=edited_from_id)
+            ChatMessage(
+                role=role,
+                content=content,
+                editedFromId=edited_from_id,
+                questions=questions or [],
+            )
         )
         if save:
             self.save_project(project)
@@ -166,6 +172,33 @@ class ProjectService:
                 project.idea.documents.append(attachment.prompt_context)
         self.save_project(project)
         return project
+
+    def remove_attachment(
+        self,
+        project_id: str,
+        attachment_id: str,
+    ) -> tuple[Project, ProjectAttachment]:
+        project = self.get_project(project_id)
+        removed: ProjectAttachment | None = None
+        remaining: list[ProjectAttachment] = []
+
+        for attachment in project.attachments:
+            if attachment.id == attachment_id and removed is None:
+                removed = attachment
+                continue
+            remaining.append(attachment)
+
+        if removed is None:
+            raise FileNotFoundError(f"Attachment {attachment_id} not found")
+
+        project.attachments = remaining
+        project.idea.documents = [
+            attachment.prompt_context
+            for attachment in remaining
+            if attachment.prompt_context
+        ]
+        self.save_project(project)
+        return project, removed
 
     def get_traceability(self, project: Project) -> TraceabilityMap:
         links: list[TraceabilityLink] = []

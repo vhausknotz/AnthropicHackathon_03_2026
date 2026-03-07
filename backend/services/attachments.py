@@ -94,3 +94,9 @@ class AttachmentService:
             f"FILE: {filename} ({mime_type})\n"
             "[Binary or unsupported file type uploaded. The original file is stored on the backend.]"
         )
+
+    @staticmethod
+    def delete_stored_file(stored_path: str) -> None:
+        path = Path(stored_path)
+        if path.exists():
+            path.unlink()

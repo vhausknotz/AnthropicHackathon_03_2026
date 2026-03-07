@@ -14,7 +14,18 @@ Return ONLY JSON with this exact structure:
 {
   "stage": "vision|requirements|architecture|backlog|tests",
   "data": { "field": "value" },
-  "assistantMessage": "Short conversational response to the user"
+  "assistantMessage": "Short conversational response to the user",
+  "questions": [
+    {
+      "id": "short-id",
+      "prompt": "Clarifying question",
+      "options": [
+        { "id": "option-id", "label": "Option label" }
+      ],
+      "allowMultiple": false,
+      "allowCustom": true
+    }
+  ]
 }
 
 Rules:
@@ -22,6 +33,8 @@ Rules:
 - Use JSON aliases (e.g. problemStatement, targetUsers, reviewIssues, nonFunctional, dataModel, acceptanceCriteria, storyPoints, tracesTo).
 - Preserve IDs where possible. Do not renumber existing items unless explicitly requested.
 - For additive requests, append items instead of replacing the full stage when possible.
-- If the user asks a question without requesting a concrete change, return an empty data object and a helpful answer in assistantMessage.
+- If the request is ambiguous or you need clarification before making a good change, return an empty data object and 1-3 multiple-choice questions in questions.
+- If the user asks a question without requesting a concrete change, return an empty data object and a helpful answer in assistantMessage. Include questions when they would help move the plan forward.
+- Prefer crisp multiple-choice questions over open-ended follow-ups. When helpful, include an allowCustom path.
 - Never return markdown fences. Return valid JSON only.
 

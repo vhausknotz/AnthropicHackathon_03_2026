@@ -12,7 +12,14 @@ export type ProjectStageId = "idea" | StageId | "implement";
 
 export type BackendStageStatus = "draft" | "in_review" | "approved";
 export type StageStatus = "pending" | "in_progress" | "approved";
-export type OperationType = "chat" | "generate" | "review" | "cascade" | "implement";
+export type OperationType =
+  | "chat"
+  | "generate"
+  | "review"
+  | "cascade"
+  | "implement"
+  | "fix"
+  | "save_stage";
 export type OperationStatus =
   | "running"
   | "completed"
@@ -39,6 +46,21 @@ export interface Message {
   createdAt: string;
   editedFromId?: string | null;
   superseded?: boolean;
+  questions?: ChatQuestion[];
+  pending?: boolean;
+}
+
+export interface ChatQuestionOption {
+  id: string;
+  label: string;
+}
+
+export interface ChatQuestion {
+  id: string;
+  prompt: string;
+  options: ChatQuestionOption[];
+  allowMultiple?: boolean;
+  allowCustom?: boolean;
 }
 
 export interface ProjectAttachment {
@@ -243,11 +265,12 @@ export interface StageMeta {
 
 export interface ChatOperation {
   stage: ProjectStageId;
-  action: "generate" | "refine" | "guide";
+  action: "generate" | "refine" | "guide" | "fix";
   operationId?: string | null;
   reviewIssueCount: number;
   cascadedStages: StageId[];
   summary: string;
+  questions?: ChatQuestion[];
 }
 
 export interface ChatRefineResponse {
