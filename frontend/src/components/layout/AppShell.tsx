@@ -48,6 +48,7 @@ export function AppShell() {
     stopActiveOperation,
     saveStageData,
     exportStage,
+    exportImplement,
   } = useProject();
   const [rightPanelWidth, setRightPanelWidth] = useState<number>(() => {
     const raw = localStorage.getItem(PANEL_WIDTH_KEY);
@@ -199,6 +200,7 @@ export function AppShell() {
               onFixIssue={sendFix}
               onSaveStage={saveStageData}
               onExportStage={exportStage}
+              onExportImplement={exportImplement}
             />
           )}
         </section>

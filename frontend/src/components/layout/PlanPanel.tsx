@@ -24,6 +24,7 @@ interface PlanPanelProps {
   onFixIssue: (stage: StageId, issue: ReviewIssue) => void;
   onSaveStage: (stage: StageId, data: EditableStageData) => Promise<unknown>;
   onExportStage: (stage: StageId) => Promise<string>;
+  onExportImplement: (format: "markdown" | "json") => Promise<string>;
 }
 
 export function PlanPanel({
@@ -34,6 +35,7 @@ export function PlanPanel({
   onFixIssue,
   onSaveStage,
   onExportStage,
+  onExportImplement,
 }: PlanPanelProps) {
   const [editingStage, setEditingStage] = useState<StageId | null>(null);
   const [editorValue, setEditorValue] = useState<any>(null);
@@ -103,9 +105,38 @@ export function PlanPanel({
           </p>
           <p className="text-sm text-foreground">{project?.name || "Live SDLC artifacts"}</p>
         </div>
-        <div className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
-          <MessageSquare className="h-3 w-3" />
-          Refine in chat
+        <div className="flex items-center gap-2">
+          {project && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 text-[10px] gap-1 px-2"
+              onClick={async () => {
+                try {
+                  const markdown = await onExportImplement("markdown");
+                  const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  const safeName = (project.name || "project").replace(/[^a-z0-9_-]+/gi, "-").toLowerCase();
+                  link.href = url;
+                  link.download = `${safeName}-full-plan.md`;
+                  link.click();
+                  URL.revokeObjectURL(url);
+                } catch (error) {
+                  console.error(error);
+                  alert("Failed to export full plan");
+                }
+              }}
+              title="Download entire plan as Markdown"
+            >
+              <Download className="h-3 w-3" />
+              Full Plan
+            </Button>
+          )}
+          <div className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
+            <MessageSquare className="h-3 w-3" />
+            Refine in chat
+          </div>
         </div>
       </header>
 
