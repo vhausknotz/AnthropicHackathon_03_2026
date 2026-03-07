@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { SendHorizonal } from "lucide-react";
+import { SendHorizontal } from "lucide-react";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
 
 interface ChatInputProps {
   isSending: boolean;
   onSend: (content: string) => void;
+  placeholder?: string;
 }
 
-export function ChatInput({ isSending, onSend }: ChatInputProps) {
+export function ChatInput({ isSending, onSend, placeholder }: ChatInputProps) {
   const [value, setValue] = useState("");
 
   const handleSend = () => {
+    if (isSending) return;
     const trimmed = value.trim();
     if (!trimmed) return;
     onSend(trimmed);
@@ -23,10 +25,11 @@ export function ChatInput({ isSending, onSend }: ChatInputProps) {
       <Textarea
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Describe your product idea or refine the current stage..."
+        placeholder={placeholder ?? "Describe your product idea or refine the current stage..."}
         rows={3}
+        disabled={isSending}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
+          if (e.key === "Enter" && !e.shiftKey && !isSending) {
             e.preventDefault();
             handleSend();
           }
@@ -44,7 +47,7 @@ export function ChatInput({ isSending, onSend }: ChatInputProps) {
             "Sending..."
           ) : (
             <>
-              <SendHorizonal className="h-3 w-3" />
+              <SendHorizontal className="h-3 w-3" />
               Send
             </>
           )}
@@ -53,4 +56,3 @@ export function ChatInput({ isSending, onSend }: ChatInputProps) {
     </div>
   );
 }
-

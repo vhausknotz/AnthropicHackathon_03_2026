@@ -8,7 +8,7 @@ interface StatusBadgeProps {
 
 const LABELS: Record<Status, string> = {
   pending: "Pending",
-  in_progress: "In progress",
+  in_progress: "In review",
   approved: "Approved"
 };
 

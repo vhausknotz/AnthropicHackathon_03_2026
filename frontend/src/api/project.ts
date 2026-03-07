@@ -1,151 +1,162 @@
-import {
-  type Message,
-  type MessageRole,
-  type ProjectState,
-  type StageId,
-  STAGE_ORDER
+import type {
+  GenerateResponse,
+  Project,
+  ReviewIssue,
+  StageId,
+  TraceabilityMap,
 } from "../types/project";
 
-const DEMO_PROJECT_ID = "demo-project";
+const BASE = "/api";
 
-let inMemoryProject: ProjectState | null = null;
-
-function nowIso() {
-  return new Date().toISOString();
-}
-
-function createInitialProject(): ProjectState {
-  const initialMessages: Message[] = [
-    {
-      id: "m-1",
-      role: "user",
-      content:
-        "We need a small internal web app where a team can create tasks, assign owners, set due dates, track status, and get reminders.",
-      createdAt: nowIso()
-    },
-    {
-      id: "m-2",
-      role: "assistant",
-      content:
-        "Got it. I created an initial vision and requirements draft. You can refine these via chat and move through the SDLC stages on the left.",
-      createdAt: nowIso()
-    }
-  ];
-
-  return {
-    id: DEMO_PROJECT_ID,
-    name: "Task Tracker Demo",
-    currentStage: "requirements",
-    messages: initialMessages,
-    plan: {
-      vision:
-        "A concise problem statement, target users, value proposition, success metrics, and 4–6 high-level goals for the Task Tracker.",
-      requirements:
-        "A prioritized list of functional and non-functional requirements, each linked back to vision goals. Examples: create tasks, assign owners, due dates, status changes, reminders.",
-      architecture:
-        "A simple architecture sketch describing the frontend, backend (FastAPI), data model, and key services like task service and notification service.",
-      backlog:
-        "A small backlog of implementation stories with acceptance criteria (e.g., 'Create task API', 'Task list UI', 'Reminder scheduler').",
-      tests:
-        "A handful of BDD-style test scenarios that validate the most important flows end-to-end."
-    },
-    agentStatus: {
-      master: "active",
-      generator: "idle",
-      refiner: "idle"
-    }
-  };
-}
-
-async function simulateLatency() {
-  await new Promise((resolve) => setTimeout(resolve, 300));
-}
-
-export async function fetchProject(
-  projectId: string = DEMO_PROJECT_ID
-): Promise<ProjectState> {
-  await simulateLatency();
-  if (!inMemoryProject || inMemoryProject.id !== projectId) {
-    inMemoryProject = createInitialProject();
+async function json<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`${res.status} ${res.statusText}: ${body}`);
   }
-  return inMemoryProject;
+  return res.json() as Promise<T>;
 }
 
-interface SendMessageInput {
-  projectId?: string;
-  content: string;
-  role?: MessageRole;
+// ---------------------------------------------------------------------------
+// Project CRUD
+// ---------------------------------------------------------------------------
+
+export async function listProjects(): Promise<
+  { id: string; name: string; currentStage: string }[]
+> {
+  const res = await fetch(`${BASE}/projects`);
+  return json(res);
 }
 
-export async function sendMessage(
-  input: SendMessageInput
-): Promise<ProjectState> {
-  const project = await fetchProject(input.projectId ?? DEMO_PROJECT_ID);
-  const userRole: MessageRole = input.role ?? "user";
-  const nextMessages: Message[] = [
-    ...project.messages,
-    {
-      id: `m-${project.messages.length + 1}`,
-      role: userRole,
-      content: input.content,
-      createdAt: nowIso()
-    }
-  ];
+export async function fetchProject(projectId: string): Promise<Project> {
+  const res = await fetch(`${BASE}/projects/${projectId}`);
+  return json(res);
+}
 
-  // Simple canned assistant response so the chat feels alive.
-  const lastStage = project.currentStage;
-  nextMessages.push({
-    id: `m-${nextMessages.length + 1}`,
-    role: "assistant",
-    content: `Thanks, I updated the ${lastStage} stage. You can continue refining or move on using the rail on the left.`,
-    createdAt: nowIso()
+export async function createProject(
+  idea: string,
+  name: string = "",
+): Promise<Project> {
+  const res = await fetch(`${BASE}/projects`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idea, name }),
   });
-
-  inMemoryProject = {
-    ...project,
-    messages: nextMessages
-  };
-
-  await simulateLatency();
-  return inMemoryProject;
+  return json(res);
 }
 
-export async function setStage(
+// ---------------------------------------------------------------------------
+// Generation & Review
+// ---------------------------------------------------------------------------
+
+export async function generateStage(
+  projectId: string,
   stage: StageId,
-  projectId: string = DEMO_PROJECT_ID
-): Promise<ProjectState> {
-  const project = await fetchProject(projectId);
-  inMemoryProject = {
-    ...project,
-    currentStage: stage
-  };
-  await simulateLatency();
-  return inMemoryProject;
-}
-
-export function deriveStageStatus(
-  currentStage: StageId
-): Record<StageId, "pending" | "in_progress" | "approved"> {
-  const currentIndex = STAGE_ORDER.indexOf(currentStage);
-  const statusByStage: Record<StageId, "pending" | "in_progress" | "approved"> =
-    {
-      vision: "pending",
-      requirements: "pending",
-      architecture: "pending",
-      backlog: "pending",
-      tests: "pending"
-    };
-
-  STAGE_ORDER.forEach((stageId, index) => {
-    if (index < currentIndex) {
-      statusByStage[stageId] = "approved";
-    } else if (index === currentIndex) {
-      statusByStage[stageId] = "in_progress";
-    } else {
-      statusByStage[stageId] = "pending";
-    }
+): Promise<GenerateResponse> {
+  const res = await fetch(`${BASE}/projects/${projectId}/generate/${stage}`, {
+    method: "POST",
   });
-
-  return statusByStage;
+  return json(res);
 }
 
+export async function reviewStage(
+  projectId: string,
+  stage: StageId,
+): Promise<{ issues: ReviewIssue[] }> {
+  const res = await fetch(`${BASE}/projects/${projectId}/review/${stage}`, {
+    method: "POST",
+  });
+  return json(res);
+}
+
+// ---------------------------------------------------------------------------
+// Human edits / approval
+// ---------------------------------------------------------------------------
+
+export async function updateStage(
+  projectId: string,
+  stage: StageId,
+  data: Record<string, unknown>,
+  approve: boolean = false,
+): Promise<Project> {
+  const res = await fetch(`${BASE}/projects/${projectId}/${stage}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ data, approve }),
+  });
+  return json(res);
+}
+
+export async function approveStage(
+  projectId: string,
+  stage: StageId,
+): Promise<Project> {
+  return updateStage(projectId, stage, {}, true);
+}
+
+// ---------------------------------------------------------------------------
+// Cascade
+// ---------------------------------------------------------------------------
+
+export async function cascadeStage(
+  projectId: string,
+  stage: StageId,
+): Promise<{ project: Project; cascadeResults: Record<string, ReviewIssue[]> }> {
+  const res = await fetch(`${BASE}/projects/${projectId}/cascade/${stage}`, {
+    method: "POST",
+  });
+  return json(res);
+}
+
+// ---------------------------------------------------------------------------
+// Traceability
+// ---------------------------------------------------------------------------
+
+export async function getTraceability(
+  projectId: string,
+): Promise<TraceabilityMap> {
+  const res = await fetch(`${BASE}/projects/${projectId}/traceability`);
+  return json(res);
+}
+
+// ---------------------------------------------------------------------------
+// Implement
+// ---------------------------------------------------------------------------
+
+export async function generateImplement(
+  projectId: string,
+): Promise<Project> {
+  const res = await fetch(`${BASE}/projects/${projectId}/implement`, {
+    method: "POST",
+  });
+  return json(res);
+}
+
+export async function exportImplement(
+  projectId: string,
+  format: "markdown" | "json" = "markdown",
+): Promise<string> {
+  const res = await fetch(
+    `${BASE}/projects/${projectId}/implement/export?format=${format}`,
+  );
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.text();
+}
+
+// ---------------------------------------------------------------------------
+// Status helpers
+// ---------------------------------------------------------------------------
+
+export function getStageStatus(
+  project: Project,
+  stageId: StageId,
+): "draft" | "in_review" | "approved" {
+  const stage = project[stageId];
+  if ("status" in stage) return stage.status;
+  return "draft";
+}
+
+export function getStageIssues(project: Project, stageId: StageId): ReviewIssue[] {
+  const stage = project[stageId];
+  if ("reviewIssues" in stage) return stage.reviewIssues;
+  return [];
+}

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Loader2, User, Bot } from "lucide-react";
 import type { Message } from "../../types/project";
 import { MessageBubble } from "./MessageBubble";
@@ -8,6 +9,12 @@ interface MessageListProps {
 }
 
 export function MessageList({ messages, isLoading }: MessageListProps) {
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [messages, isLoading]);
+
   if (isLoading && messages.length === 0) {
     return (
       <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
@@ -38,6 +45,7 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
           </div>
         );
       })}
+      <div ref={bottomRef} />
     </div>
   );
 }

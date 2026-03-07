@@ -6,46 +6,69 @@ import { PlanPanel } from "./PlanPanel";
 export function AppShell() {
   const {
     project,
+    projectId,
     stages,
     currentStage,
+    messages,
     sendMessage,
-    setStage,
+    generateStage,
+    approveStage,
+    saveStageEdits,
+    generateImplement,
     isLoading,
-    isSending
+    isSending,
+    isGenerating,
+    isSaving,
+    activityLabel,
+    activeStageAction,
   } = useProject();
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      <aside className="flex w-56 flex-col border-r border-border bg-white/80 px-4 py-6">
+    <div className="flex h-dvh overflow-hidden bg-slate-50 text-slate-900">
+      <aside className="flex min-h-0 w-56 shrink-0 flex-col border-r border-border bg-white/80 px-4 py-6">
         <div className="mb-6 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Vision → Implement
+          Vision &rarr; Implement
         </div>
         <ProgressRail
           stages={stages}
           currentStage={currentStage}
-          onStageClick={setStage}
+          isGenerating={isGenerating}
+          activeStageAction={activeStageAction}
+          activityLabel={activityLabel}
+          hasProject={!!projectId}
+          onGenerate={generateStage}
+          onApprove={approveStage}
+          onImplement={generateImplement}
         />
       </aside>
 
-      <main className="flex min-h-screen flex-1 flex-row">
-        <section className="flex min-h-screen flex-[1.6] flex-col border-r border-border bg-background">
+      <main className="flex min-h-0 flex-1 flex-row overflow-hidden">
+        <section className="flex min-h-0 min-w-0 flex-[1.6] flex-col border-r border-border bg-background">
           <ChatPanel
-            projectName={project?.name ?? "Project"}
-            messages={project?.messages ?? []}
+            projectName={project?.name ?? "New Project"}
+            messages={messages}
             isLoading={isLoading}
-            isSending={isSending}
+            isSending={isSending || isGenerating}
+            activityLabel={activityLabel}
             onSendMessage={sendMessage}
+            placeholder={
+              !projectId
+                ? "Describe your product idea to get started..."
+                : undefined
+            }
           />
         </section>
 
-        <section className="flex min-h-screen w-[360px] flex-col bg-slate-25">
+        <section className="flex min-h-0 w-[360px] shrink-0 flex-col bg-slate-25">
           <PlanPanel
-            plan={project?.plan}
+            project={project}
             currentStage={currentStage}
+            onSaveStage={saveStageEdits}
+            isSaving={isSaving}
+            activeStageAction={activeStageAction}
           />
         </section>
       </main>
     </div>
   );
 }
-

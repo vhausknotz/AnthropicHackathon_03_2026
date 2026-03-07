@@ -42,6 +42,9 @@ class PipelineService:
         stage_obj = project.get_stage_data(stage)
         if hasattr(stage_obj, "review_issues"):
             stage_obj.review_issues = issues
+        if hasattr(stage_obj, "status"):
+            stage_obj.status = StageStatus.IN_REVIEW
+        project.set_stage_data(stage, stage_obj)
         self.project_service.save_project(project)
         return issues
 

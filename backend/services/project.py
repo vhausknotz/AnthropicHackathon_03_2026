@@ -82,10 +82,20 @@ class ProjectService:
     ) -> Project:
         project = self.get_project(project_id)
         stage_obj = project.get_stage_data(stage)
+        model_cls = type(stage_obj)
+        merged = stage_obj.model_dump(by_alias=True)
+        merged.update(data)
 
-        for key, value in data.items():
-            if hasattr(stage_obj, key):
-                setattr(stage_obj, key, value)
+        # A manual edit invalidates prior approval until the stage is reviewed again.
+        if data and not approve:
+            if "status" in merged:
+                merged["status"] = StageStatus.DRAFT.value
+            if "approvedAt" in merged:
+                merged["approvedAt"] = None
+            if stage != Stage.IDEA:
+                project.current_stage = stage
+
+        stage_obj = model_cls.model_validate(merged)
 
         if approve and hasattr(stage_obj, "status"):
             stage_obj.status = StageStatus.APPROVED
