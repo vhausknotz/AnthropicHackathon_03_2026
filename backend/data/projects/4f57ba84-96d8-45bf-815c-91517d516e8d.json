@@ -1,0 +1,77 @@
+{
+  "id": "4f57ba84-96d8-45bf-815c-91517d516e8d",
+  "name": "Untitled Project",
+  "createdAt": "2026-03-07T17:09:15.527227+00:00",
+  "updatedAt": "2026-03-07T17:09:15.527331+00:00",
+  "currentStage": "idea",
+  "idea": {
+    "description": "",
+    "documents": [],
+    "createdAt": "2026-03-07T17:09:15.527155+00:00"
+  },
+  "conversation": [],
+  "attachments": [],
+  "vision": {
+    "status": "draft",
+    "problemStatement": "",
+    "targetUsers": [],
+    "valueProposition": "",
+    "successMetrics": [],
+    "goals": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T17:09:15.527252+00:00",
+    "approvedAt": null
+  },
+  "requirements": {
+    "status": "draft",
+    "functional": [],
+    "nonFunctional": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T17:09:15.527267+00:00",
+    "approvedAt": null
+  },
+  "architecture": {
+    "status": "draft",
+    "components": [],
+    "dataModel": {},
+    "diagram": "",
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T17:09:15.527280+00:00",
+    "approvedAt": null
+  },
+  "backlog": {
+    "status": "draft",
+    "items": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T17:09:15.527294+00:00",
+    "approvedAt": null
+  },
+  "tests": {
+    "status": "draft",
+    "definitions": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T17:09:15.527307+00:00",
+    "approvedAt": null
+  },
+  "implement": {
+    "status": "draft",
+    "prompt": "",
+    "exportFormats": [
+      "markdown",
+      "json",
+      "clipboard"
+    ],
+    "generatedAt": null,
+    "repoUrl": "",
+    "repoOwner": "",
+    "repoName": "",
+    "defaultBranch": "main",
+    "lastCommitSha": "",
+    "runStatus": "idle",
+    "runStartedAt": null,
+    "runFinishedAt": null,
+    "workspacePath": "",
+    "lastError": "",
+    "logs": ""
+  }
+}

@@ -52,12 +52,25 @@ export async function uploadProjectAttachments(
   files: File[],
 ): Promise<Project> {
   const formData = new FormData();
-  files.forEach((file) => formData.append("files", file));
+  for (const file of files) {
+    formData.append("files", file);
+  }
   const res = await fetch(`${BASE}/projects/${projectId}/attachments`, {
     method: "POST",
     body: formData,
   });
-  return json(res);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json() as Promise<Project>;
+}
+
+export async function renameProject(projectId: string, name: string): Promise<Project> {
+  const res = await fetch(`${BASE}/projects/${projectId}/rename`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json() as Promise<Project>;
 }
 
 export async function fetchProjectAttachments(

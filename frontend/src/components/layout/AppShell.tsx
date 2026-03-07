@@ -49,6 +49,7 @@ export function AppShell() {
     saveStageData,
     exportStage,
     exportImplement,
+    renameProject,
   } = useProject();
   const [rightPanelWidth, setRightPanelWidth] = useState<number>(() => {
     const raw = localStorage.getItem(PANEL_WIDTH_KEY);
@@ -166,6 +167,7 @@ export function AppShell() {
             onSendMessage={sendMessage}
             onUploadFiles={uploadFiles}
             onRemoveAttachment={removeAttachment}
+            onRenameProject={renameProject}
             placeholder={
               !projectId || project?.currentStage === "idea"
                 ? "Describe your product idea, goals, or upload files to get started..."

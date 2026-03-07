@@ -328,6 +328,10 @@ class CreateProjectRequest(BaseModel):
     documents: list[str] = Field(default_factory=list)
 
 
+class RenameProjectRequest(BaseModel):
+    name: str
+
+
 class ProjectSummary(BaseModel):
     id: str
     name: str

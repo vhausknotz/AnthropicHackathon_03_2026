@@ -1,0 +1,849 @@
+{
+  "id": "21732184-24a6-41fc-8389-ac52c2c642e8",
+  "name": "We need a small internal web",
+  "createdAt": "2026-03-07T17:33:11.926494+00:00",
+  "updatedAt": "2026-03-07T17:37:37.598498+00:00",
+  "currentStage": "tests",
+  "idea": {
+    "description": "We need a small internal web app where a team can create tasks, assign owners, set due dates, track status, and get reminders.\n\nImportant Constraints to save time:\n\nUse React and Vite for the frontend.\nFor the backend/database, use a simple local JSON file or a SQLite database to save time rather than provisioning a complex DB.\nFor the 'reminders', do not build out a real email or SMS integration. Just implement a simulated \"Send Reminder\" button on the UI that triggers an in-app browser toast or alert notification.\nKeep the styling simple and functional using plain CSS or Tailwind.",
+    "documents": [],
+    "createdAt": "2026-03-07T17:33:11.926436+00:00"
+  },
+  "conversation": [
+    {
+      "id": "69f57820-eee1-4afc-9745-32f5834d3ff3",
+      "role": "user",
+      "content": "We need a small internal web app where a team can create tasks, assign owners, set due dates, track status, and get reminders.\n\nImportant Constraints to save time:\n\nUse React and Vite for the frontend.\nFor the backend/database, use a simple local JSON file or a SQLite database to save time rather than provisioning a complex DB.\nFor the 'reminders', do not build out a real email or SMS integration. Just implement a simulated \"Send Reminder\" button on the UI that triggers an in-app browser toast or alert notification.\nKeep the styling simple and functional using plain CSS or Tailwind.",
+      "createdAt": "2026-03-07T17:33:21.214898+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "f079ccf9-a780-44e3-ba13-5332ea4d8547",
+      "role": "assistant",
+      "content": "I turned your idea into an initial vision draft. Review it on the right, then approve it or keep refining in chat.",
+      "createdAt": "2026-03-07T17:33:34.340177+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    }
+  ],
+  "attachments": [],
+  "vision": {
+    "status": "approved",
+    "problemStatement": "Small teams lack a lightweight, internal task management solution that can be quickly deployed without complex infrastructure setup or external dependencies. Current options are either too feature-heavy for simple team coordination or require extensive setup and maintenance overhead.",
+    "targetUsers": [
+      "Small development teams (3-10 members)",
+      "Internal project managers coordinating simple workflows",
+      "Startup teams needing quick task visibility"
+    ],
+    "valueProposition": "A zero-infrastructure task management app that teams can deploy in minutes, providing essential task coordination without the complexity, cost, or external dependencies of enterprise solutions",
+    "successMetrics": [
+      "100% team adoption within first week of deployment",
+      "Task completion rate improvement of 25%",
+      "Setup time under 10 minutes from download to first task created",
+      "Zero infrastructure costs or external service dependencies"
+    ],
+    "goals": [
+      {
+        "id": "VG-1",
+        "description": "Enable instant task creation with owner assignment and due date setting"
+      },
+      {
+        "id": "VG-2",
+        "description": "Provide real-time task status tracking visible to all team members"
+      },
+      {
+        "id": "VG-3",
+        "description": "Implement simulated reminder system with in-app notifications"
+      },
+      {
+        "id": "VG-4",
+        "description": "Achieve sub-10-minute deployment with zero external dependencies"
+      },
+      {
+        "id": "VG-5",
+        "description": "Deliver intuitive interface requiring no training or onboarding"
+      },
+      {
+        "id": "VG-6",
+        "description": "Maintain persistent data storage using local file system only"
+      }
+    ],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T17:33:11.926515+00:00",
+    "approvedAt": "2026-03-07T17:33:45.651155+00:00"
+  },
+  "requirements": {
+    "status": "approved",
+    "functional": [
+      {
+        "id": "FR-1",
+        "title": "Create New Tasks",
+        "description": "Users can create new tasks by providing a title, description (optional), assigning an owner from team members, and setting a due date",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1"
+        ]
+      },
+      {
+        "id": "FR-2",
+        "title": "Update Task Status",
+        "description": "Task owners and team members can update task status between predefined states (e.g., To Do, In Progress, Done, Blocked)",
+        "priority": "must",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-3",
+        "title": "View All Tasks Dashboard",
+        "description": "Display a comprehensive dashboard showing all tasks with their current status, owner, and due date, visible to all team members in real-time",
+        "priority": "must",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-4",
+        "title": "Send Simulated Reminders",
+        "description": "Provide a 'Send Reminder' button for each task that triggers an in-app browser toast notification simulating reminder functionality",
+        "priority": "must",
+        "tracesTo": [
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-5",
+        "title": "Edit Existing Tasks",
+        "description": "Users can modify task details including title, description, owner assignment, and due date for existing tasks",
+        "priority": "should",
+        "tracesTo": [
+          "VG-1",
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-6",
+        "title": "Delete Tasks",
+        "description": "Users can remove tasks from the system with a confirmation dialog to prevent accidental deletion",
+        "priority": "should",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-7",
+        "title": "Filter and Sort Tasks",
+        "description": "Users can filter tasks by status, owner, or due date, and sort by creation date, due date, or priority",
+        "priority": "should",
+        "tracesTo": [
+          "VG-2",
+          "VG-5"
+        ]
+      },
+      {
+        "id": "FR-8",
+        "title": "Task Due Date Highlighting",
+        "description": "Visual indicators for overdue tasks (red), tasks due today (yellow), and upcoming tasks (orange) to improve visibility",
+        "priority": "should",
+        "tracesTo": [
+          "VG-2",
+          "VG-5"
+        ]
+      },
+      {
+        "id": "FR-9",
+        "title": "Data Persistence",
+        "description": "All task data is automatically saved to local storage (JSON file or SQLite) and restored when the application restarts",
+        "priority": "must",
+        "tracesTo": [
+          "VG-6"
+        ]
+      },
+      {
+        "id": "FR-10",
+        "title": "Task Comments",
+        "description": "Team members can add comments to tasks for communication and progress updates",
+        "priority": "could",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-11",
+        "title": "Bulk Operations",
+        "description": "Users can select multiple tasks and perform bulk actions like status updates or deletion",
+        "priority": "could",
+        "tracesTo": [
+          "VG-2",
+          "VG-5"
+        ]
+      }
+    ],
+    "nonFunctional": [
+      {
+        "id": "NFR-1",
+        "title": "Zero External Dependencies",
+        "description": "Application must run entirely locally without requiring external databases, cloud services, or internet connectivity after initial setup",
+        "priority": "must",
+        "tracesTo": [
+          "VG-4",
+          "VG-6"
+        ]
+      },
+      {
+        "id": "NFR-2",
+        "title": "Quick Deployment Time",
+        "description": "Complete application setup from download to first task creation must be achievable within 10 minutes by non-technical users",
+        "priority": "must",
+        "tracesTo": [
+          "VG-4"
+        ]
+      },
+      {
+        "id": "NFR-3",
+        "title": "Intuitive User Interface",
+        "description": "Interface must be self-explanatory requiring no user manual, training, or onboarding documentation for basic task operations",
+        "priority": "must",
+        "tracesTo": [
+          "VG-5"
+        ]
+      },
+      {
+        "id": "NFR-4",
+        "title": "Real-time UI Updates",
+        "description": "Task status changes and updates must be reflected immediately in the user interface without requiring manual refresh",
+        "priority": "should",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "NFR-5",
+        "title": "Data Reliability",
+        "description": "Local data storage must be reliable with automatic backup mechanisms to prevent data loss during application crashes or unexpected shutdowns",
+        "priority": "should",
+        "tracesTo": [
+          "VG-6"
+        ]
+      },
+      {
+        "id": "NFR-6",
+        "title": "Browser Compatibility",
+        "description": "Application must work consistently across modern browsers (Chrome, Firefox, Safari, Edge) without requiring specific plugins or extensions",
+        "priority": "should",
+        "tracesTo": [
+          "VG-4",
+          "VG-5"
+        ]
+      },
+      {
+        "id": "NFR-7",
+        "title": "Performance Response Time",
+        "description": "All user interactions (task creation, updates, filtering) must respond within 200ms to maintain smooth user experience",
+        "priority": "should",
+        "tracesTo": [
+          "VG-5"
+        ]
+      },
+      {
+        "id": "NFR-8",
+        "title": "Mobile Responsiveness",
+        "description": "Interface should be usable on mobile devices and tablets with touch-friendly controls and responsive layout",
+        "priority": "could",
+        "tracesTo": [
+          "VG-5"
+        ]
+      }
+    ],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T17:33:11.926528+00:00",
+    "approvedAt": "2026-03-07T17:34:28.345266+00:00"
+  },
+  "architecture": {
+    "status": "approved",
+    "components": [
+      {
+        "id": "AC-1",
+        "name": "Frontend Application",
+        "description": "React-based single-page application providing the user interface for task management, including task creation, editing, status updates, dashboard views, and simulated reminders",
+        "techStack": "React + TypeScript + Vite + Tailwind CSS",
+        "tracesTo": [
+          "FR-1",
+          "FR-2",
+          "FR-3",
+          "FR-4",
+          "FR-5",
+          "FR-6",
+          "FR-7",
+          "FR-8",
+          "FR-10",
+          "FR-11",
+          "NFR-3",
+          "NFR-4",
+          "NFR-6",
+          "NFR-7",
+          "NFR-8"
+        ]
+      },
+      {
+        "id": "AC-2",
+        "name": "API Service Layer",
+        "description": "Node.js backend service providing RESTful APIs for task CRUD operations, status management, and data persistence coordination with local storage",
+        "techStack": "Node.js + Express + TypeScript",
+        "tracesTo": [
+          "FR-1",
+          "FR-2",
+          "FR-5",
+          "FR-6",
+          "FR-9",
+          "FR-10",
+          "FR-11",
+          "NFR-1",
+          "NFR-7"
+        ]
+      },
+      {
+        "id": "AC-3",
+        "name": "Local Data Storage",
+        "description": "SQLite database for persistent storage of tasks, comments, and application state with automatic backup mechanisms and file-based storage",
+        "techStack": "SQLite + Node.js SQLite3 driver",
+        "tracesTo": [
+          "FR-9",
+          "NFR-1",
+          "NFR-5",
+          "NFR-2"
+        ]
+      },
+      {
+        "id": "AC-4",
+        "name": "Task Management Engine",
+        "description": "Core business logic component handling task lifecycle, status transitions, due date calculations, and filtering/sorting operations",
+        "techStack": "Node.js + TypeScript",
+        "tracesTo": [
+          "FR-1",
+          "FR-2",
+          "FR-5",
+          "FR-6",
+          "FR-7",
+          "FR-8",
+          "NFR-7"
+        ]
+      },
+      {
+        "id": "AC-5",
+        "name": "Notification System",
+        "description": "In-app notification system that generates browser toast messages for simulated reminders and task updates without external dependencies",
+        "techStack": "React Toast Library + Browser Notification API",
+        "tracesTo": [
+          "FR-4",
+          "NFR-1",
+          "NFR-4"
+        ]
+      },
+      {
+        "id": "AC-6",
+        "name": "Development & Build Tools",
+        "description": "Build and development environment setup including bundling, dev server, and deployment packaging for quick setup",
+        "techStack": "Vite + Node.js Scripts + npm",
+        "tracesTo": [
+          "NFR-1",
+          "NFR-2",
+          "NFR-6"
+        ]
+      }
+    ],
+    "dataModel": {
+      "entities": [
+        {
+          "name": "Task",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "constraints": "required, max 255"
+            },
+            {
+              "name": "description",
+              "type": "text",
+              "constraints": "optional"
+            },
+            {
+              "name": "ownerId",
+              "type": "UUID",
+              "constraints": "required, foreign key"
+            },
+            {
+              "name": "status",
+              "type": "enum",
+              "constraints": "required, values: 'todo', 'in-progress', 'done', 'blocked'"
+            },
+            {
+              "name": "dueDate",
+              "type": "datetime",
+              "constraints": "required"
+            },
+            {
+              "name": "createdAt",
+              "type": "datetime",
+              "constraints": "auto-generated"
+            },
+            {
+              "name": "updatedAt",
+              "type": "datetime",
+              "constraints": "auto-updated"
+            }
+          ],
+          "relationships": [
+            "Belongs to User (owner)",
+            "Has many Comment"
+          ]
+        },
+        {
+          "name": "User",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "constraints": "required, max 100"
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "constraints": "required, unique, max 255"
+            },
+            {
+              "name": "createdAt",
+              "type": "datetime",
+              "constraints": "auto-generated"
+            }
+          ],
+          "relationships": [
+            "Has many Task (as owner)",
+            "Has many Comment"
+          ]
+        },
+        {
+          "name": "Comment",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "taskId",
+              "type": "UUID",
+              "constraints": "required, foreign key"
+            },
+            {
+              "name": "userId",
+              "type": "UUID",
+              "constraints": "required, foreign key"
+            },
+            {
+              "name": "content",
+              "type": "text",
+              "constraints": "required"
+            },
+            {
+              "name": "createdAt",
+              "type": "datetime",
+              "constraints": "auto-generated"
+            }
+          ],
+          "relationships": [
+            "Belongs to Task",
+            "Belongs to User"
+          ]
+        }
+      ]
+    },
+    "diagram": "graph TD\n    A[Frontend React App] --> B[API Service Layer]\n    B --> C[Task Management Engine]\n    C --> D[(SQLite Database)]\n    A --> E[Notification System]\n    E --> F[Browser Toast API]\n    B --> G[Local File Backup]\n    H[Build Tools] --> A\n    H --> B\n    \n    style A fill:#e1f5fe\n    style B fill:#f3e5f5\n    style C fill:#fff3e0\n    style D fill:#e8f5e8\n    style E fill:#fff8e1",
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T17:33:11.926540+00:00",
+    "approvedAt": "2026-03-07T17:34:51.228288+00:00"
+  },
+  "backlog": {
+    "status": "approved",
+    "items": [
+      {
+        "id": "BL-1",
+        "title": "Initialize Project Structure and Build Setup",
+        "description": "Set up the complete project structure with React frontend and Node.js backend, configure Vite build system, TypeScript setup, and basic development scripts",
+        "acceptanceCriteria": [
+          "Given a fresh development environment, when running npm install and npm run dev, then both frontend and backend start successfully",
+          "The project structure includes separate frontend and backend directories with proper TypeScript configuration",
+          "Vite development server serves the React app on localhost with hot reload enabled"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "AC-2",
+          "AC-6",
+          "NFR-2"
+        ]
+      },
+      {
+        "id": "BL-2",
+        "title": "Set Up SQLite Database and Schema",
+        "description": "Create SQLite database with tables for Tasks, Users, and Comments according to the data model, including initialization scripts and database connection setup",
+        "acceptanceCriteria": [
+          "Given a fresh installation, when the application starts, then SQLite database is created automatically with correct schema",
+          "The database includes Task, User, and Comment tables with proper constraints and relationships",
+          "Database file is stored in local project directory for zero external dependencies"
+        ],
+        "storyPoints": 2,
+        "tracesTo": [
+          "AC-3",
+          "FR-9",
+          "NFR-1"
+        ]
+      },
+      {
+        "id": "BL-3",
+        "title": "Build Core API Service Layer",
+        "description": "Implement Express server with TypeScript providing RESTful endpoints for task CRUD operations, user management, and comment handling",
+        "acceptanceCriteria": [
+          "Given the API service, when making GET /api/tasks request, then all tasks are returned in JSON format",
+          "The API supports POST, PUT, DELETE operations for tasks with proper validation",
+          "All endpoints respond within 200ms as per performance requirements",
+          "API includes endpoints for users and comments management"
+        ],
+        "storyPoints": 5,
+        "tracesTo": [
+          "AC-2",
+          "AC-4",
+          "FR-1",
+          "FR-2",
+          "FR-5",
+          "FR-6",
+          "NFR-7"
+        ]
+      },
+      {
+        "id": "BL-4",
+        "title": "Create Task Management Engine",
+        "description": "Implement core business logic for task lifecycle management, status transitions, due date calculations, and filtering/sorting operations",
+        "acceptanceCriteria": [
+          "Given a task creation request, when all required fields are provided, then task is created with auto-generated UUID and timestamps",
+          "The engine validates status transitions and prevents invalid state changes",
+          "Filtering and sorting operations work for status, owner, due date, and creation date"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-4",
+          "FR-1",
+          "FR-2",
+          "FR-7"
+        ]
+      },
+      {
+        "id": "BL-5",
+        "title": "Build Task Creation and Editing Interface",
+        "description": "Create React components for task creation form and editing modal with fields for title, description, owner selection, and due date picker",
+        "acceptanceCriteria": [
+          "Given the task creation form, when user fills required fields and clicks save, then task is created and appears in dashboard",
+          "The form includes validation for required fields and proper error messaging",
+          "Edit functionality allows modifying all task properties with immediate UI updates"
+        ],
+        "storyPoints": 5,
+        "tracesTo": [
+          "AC-1",
+          "FR-1",
+          "FR-5",
+          "NFR-3",
+          "NFR-4"
+        ]
+      },
+      {
+        "id": "BL-6",
+        "title": "Implement Task Dashboard and List View",
+        "description": "Build comprehensive dashboard displaying all tasks with status, owner, due date, and real-time updates, including responsive layout",
+        "acceptanceCriteria": [
+          "Given tasks exist in the system, when user views dashboard, then all tasks are displayed with current status and details",
+          "The dashboard updates automatically when task status changes without manual refresh",
+          "Interface is responsive and works on mobile devices with touch-friendly controls"
+        ],
+        "storyPoints": 5,
+        "tracesTo": [
+          "AC-1",
+          "FR-3",
+          "NFR-4",
+          "NFR-8"
+        ]
+      },
+      {
+        "id": "BL-7",
+        "title": "Build Task Status Update System",
+        "description": "Implement UI components for updating task status with dropdown or button controls and real-time synchronization across all views",
+        "acceptanceCriteria": [
+          "Given a task in the dashboard, when user changes status via dropdown, then status updates immediately in all views",
+          "Status changes are persisted to database and reflected in real-time",
+          "System supports all defined status values: todo, in-progress, done, blocked"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "FR-2",
+          "NFR-4"
+        ]
+      },
+      {
+        "id": "BL-8",
+        "title": "Create In-App Notification System",
+        "description": "Build notification system using React toast library to display simulated reminder messages and task update notifications",
+        "acceptanceCriteria": [
+          "Given a task with reminder button, when user clicks 'Send Reminder', then toast notification appears with task details",
+          "Notifications appear as browser toast messages without external dependencies",
+          "System supports different notification types for reminders and status updates"
+        ],
+        "storyPoints": 2,
+        "tracesTo": [
+          "AC-5",
+          "FR-4",
+          "NFR-1"
+        ]
+      },
+      {
+        "id": "BL-9",
+        "title": "Implement Task Filtering and Sorting",
+        "description": "Add UI controls and backend logic for filtering tasks by status, owner, or due date, and sorting by various criteria",
+        "acceptanceCriteria": [
+          "Given tasks in the dashboard, when user applies status filter, then only tasks matching selected status are displayed",
+          "Sorting works for creation date, due date, and owner with ascending/descending options",
+          "Filters and sorting can be combined and persist during session"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "AC-4",
+          "FR-7",
+          "NFR-5"
+        ]
+      },
+      {
+        "id": "BL-10",
+        "title": "Add Due Date Visual Indicators",
+        "description": "Implement visual highlighting system for tasks based on due date status with color coding for overdue, due today, and upcoming tasks",
+        "acceptanceCriteria": [
+          "Given tasks with different due dates, when viewing dashboard, then overdue tasks display in red color",
+          "Tasks due today show yellow highlighting and upcoming tasks show orange indicators",
+          "Visual indicators are clearly visible and consistent across all task views"
+        ],
+        "storyPoints": 2,
+        "tracesTo": [
+          "AC-1",
+          "FR-8",
+          "NFR-3"
+        ]
+      },
+      {
+        "id": "BL-11",
+        "title": "Build Task Deletion with Confirmation",
+        "description": "Implement task deletion functionality with confirmation dialog to prevent accidental removal and proper data cleanup",
+        "acceptanceCriteria": [
+          "Given a task in the dashboard, when user clicks delete button, then confirmation dialog appears",
+          "Only after confirmation is task permanently removed from database and UI",
+          "Associated comments are also deleted when task is removed"
+        ],
+        "storyPoints": 2,
+        "tracesTo": [
+          "AC-1",
+          "AC-2",
+          "FR-6"
+        ]
+      },
+      {
+        "id": "BL-12",
+        "title": "Implement Task Comments System",
+        "description": "Build commenting functionality allowing team members to add, view, and manage comments on tasks for communication and updates",
+        "acceptanceCriteria": [
+          "Given a task detail view, when user adds a comment, then comment is saved and displayed immediately",
+          "Comments show author name and timestamp in chronological order",
+          "Comment section is accessible from task dashboard with proper threading"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "AC-2",
+          "FR-10"
+        ]
+      },
+      {
+        "id": "BL-13",
+        "title": "Add Bulk Operations for Tasks",
+        "description": "Implement multi-select functionality with bulk actions for status updates, deletion, and other operations across multiple tasks",
+        "acceptanceCriteria": [
+          "Given multiple tasks in dashboard, when user selects checkboxes and chooses bulk action, then operation applies to all selected tasks",
+          "Bulk operations include status updates, deletion, and owner reassignment",
+          "System provides confirmation dialog for bulk actions and shows progress feedback"
+        ],
+        "storyPoints": 5,
+        "tracesTo": [
+          "AC-1",
+          "AC-2",
+          "FR-11",
+          "NFR-5"
+        ]
+      },
+      {
+        "id": "BL-14",
+        "title": "Implement Data Persistence and Auto-Save",
+        "description": "Ensure all task data is automatically saved to SQLite database with proper error handling and data integrity checks",
+        "acceptanceCriteria": [
+          "Given any task modification, when change is made, then data is immediately persisted to SQLite database",
+          "Application gracefully handles database connection errors with user notifications",
+          "Data persists correctly when application is restarted and all tasks are restored"
+        ],
+        "storyPoints": 2,
+        "tracesTo": [
+          "AC-3",
+          "FR-9",
+          "NFR-5"
+        ]
+      },
+      {
+        "id": "BL-15",
+        "title": "Create User Management System",
+        "description": "Build simple user management for team member profiles, enabling task assignment and ownership tracking",
+        "acceptanceCriteria": [
+          "Given the application, when accessing user management, then team members can be added and managed",
+          "Users can be assigned as task owners with proper dropdown selection in task forms",
+          "User profiles include basic information needed for task ownership and comments"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "AC-2",
+          "FR-1",
+          "FR-5"
+        ]
+      },
+      {
+        "id": "BL-16",
+        "title": "Style Application with Tailwind CSS",
+        "description": "Apply consistent styling across all components using Tailwind CSS with clean, functional design and responsive layout",
+        "acceptanceCriteria": [
+          "Given any application view, when accessed on different screen sizes, then layout adapts responsively",
+          "All components follow consistent design patterns with proper spacing and typography",
+          "Interface is clean, functional, and requires no training to understand"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "NFR-3",
+          "NFR-8"
+        ]
+      },
+      {
+        "id": "BL-17",
+        "title": "Cross-Browser Testing and Compatibility",
+        "description": "Test and ensure application works consistently across modern browsers (Chrome, Firefox, Safari, Edge) with compatibility fixes",
+        "acceptanceCriteria": [
+          "Given the application running in Chrome, Firefox, Safari, and Edge, when performing all core functions, then behavior is consistent across browsers",
+          "No browser-specific plugins or extensions are required for functionality",
+          "All interactive elements work properly with both mouse and keyboard navigation"
+        ],
+        "storyPoints": 2,
+        "tracesTo": [
+          "AC-1",
+          "NFR-6"
+        ]
+      },
+      {
+        "id": "BL-18",
+        "title": "Create Deployment Package and Documentation",
+        "description": "Build deployment scripts and setup documentation for quick installation and getting started guide for non-technical users",
+        "acceptanceCriteria": [
+          "Given the deployment package, when following setup instructions, then complete installation takes less than 10 minutes",
+          "Package includes all dependencies and requires no external database setup",
+          "Documentation covers installation, first task creation, and basic usage without technical details"
+        ],
+        "storyPoints": 2,
+        "tracesTo": [
+          "AC-6",
+          "NFR-1",
+          "NFR-2"
+        ]
+      }
+    ],
+    "reviewIssues": [
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Functional requirement FR-11 ('Bulk Operations') has no backlog item implementing it",
+        "affectedItems": [
+          "FR-11"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "warning",
+        "message": "Non-functional requirement NFR-5 ('Data Reliability') mentions automatic backup mechanisms but no backlog item addresses backup implementation",
+        "affectedItems": [
+          "NFR-5"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "warning",
+        "message": "Non-functional requirement NFR-6 ('Browser Compatibility') has no specific backlog item for cross-browser testing or compatibility verification",
+        "affectedItems": [
+          "NFR-6"
+        ]
+      },
+      {
+        "type": "redundancy",
+        "severity": "info",
+        "message": "BL-3 and BL-4 have overlapping scope - both address task CRUD operations and business logic, creating potential duplicate work",
+        "affectedItems": [
+          "BL-3",
+          "BL-4"
+        ]
+      }
+    ],
+    "createdAt": "2026-03-07T17:33:11.926552+00:00",
+    "approvedAt": "2026-03-07T17:37:37.598449+00:00"
+  },
+  "tests": {
+    "status": "draft",
+    "definitions": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T17:33:11.926563+00:00",
+    "approvedAt": null
+  },
+  "implement": {
+    "status": "draft",
+    "prompt": "",
+    "exportFormats": [
+      "markdown",
+      "json",
+      "clipboard"
+    ],
+    "generatedAt": null,
+    "repoUrl": "",
+    "repoOwner": "",
+    "repoName": "",
+    "defaultBranch": "main",
+    "lastCommitSha": "",
+    "runStatus": "idle",
+    "runStartedAt": null,
+    "runFinishedAt": null,
+    "workspacePath": "",
+    "lastError": "",
+    "logs": ""
+  }
+}

@@ -1,8 +1,8 @@
 {
   "id": "e35bf906-23bf-4218-b2b1-4e4c65e1c6d7",
-  "name": "i want to make a shop",
+  "name": "automatic product generation shop",
   "createdAt": "2026-03-07T16:27:54.623386+00:00",
-  "updatedAt": "2026-03-07T16:40:07.431311+00:00",
+  "updatedAt": "2026-03-07T17:12:08.728449+00:00",
   "currentStage": "architecture",
   "idea": {
     "description": "i want to make a shop website where the user can generate products and them order them",
@@ -315,11 +315,499 @@
     "approvedAt": "2026-03-07T16:39:33.130772+00:00"
   },
   "architecture": {
-    "status": "draft",
-    "components": [],
-    "dataModel": {},
-    "diagram": "",
-    "reviewIssues": [],
+    "status": "in_review",
+    "components": [
+      {
+        "id": "AC-1",
+        "name": "AI Product Generation Engine",
+        "description": "Core AI service that processes user descriptions, creative briefs, and business requirements to generate unique product designs using machine learning models and design automation",
+        "techStack": "Python + TensorFlow/PyTorch + OpenAI API + Redis for caching",
+        "tracesTo": [
+          "FR-1",
+          "FR-2",
+          "FR-3",
+          "NFR-1",
+          "NFR-3"
+        ]
+      },
+      {
+        "id": "AC-2",
+        "name": "Design Studio Frontend",
+        "description": "Responsive web application providing intuitive design tools, template galleries, and personalization interfaces for all user types with real-time collaboration features",
+        "techStack": "React + TypeScript + Canvas API + PWA",
+        "tracesTo": [
+          "FR-1",
+          "FR-2",
+          "FR-3",
+          "FR-11",
+          "FR-12",
+          "NFR-2",
+          "NFR-5"
+        ]
+      },
+      {
+        "id": "AC-3",
+        "name": "Preview Renderer",
+        "description": "High-performance rendering service that generates photorealistic product previews with accurate materials, lighting, and quality validation to ensure customer expectations are met",
+        "techStack": "Node.js + Three.js + WebGL + Image processing APIs",
+        "tracesTo": [
+          "NFR-1",
+          "NFR-4",
+          "NFR-6"
+        ]
+      },
+      {
+        "id": "AC-4",
+        "name": "Pricing Engine",
+        "description": "Dynamic pricing service that calculates real-time costs based on materials, complexity, production methods, and market factors to support accurate pricing display and order conversion",
+        "techStack": "Java Spring Boot + PostgreSQL + Redis",
+        "tracesTo": [
+          "NFR-2",
+          "VG-2"
+        ]
+      },
+      {
+        "id": "AC-5",
+        "name": "Order Management System",
+        "description": "Comprehensive order processing service handling cart management, checkout flow, payment processing, and order tracking with streamlined user experience",
+        "techStack": "Node.js + Express + MongoDB + Stripe API",
+        "tracesTo": [
+          "FR-11",
+          "NFR-2",
+          "NFR-6"
+        ]
+      },
+      {
+        "id": "AC-6",
+        "name": "User Account & Business Management",
+        "description": "User authentication, profile management, business account features including bulk ordering, team collaboration, brand asset storage, and account-specific customizations",
+        "techStack": "Node.js + Express + PostgreSQL + Auth0",
+        "tracesTo": [
+          "FR-11",
+          "NFR-5"
+        ]
+      },
+      {
+        "id": "AC-7",
+        "name": "Quality Control System",
+        "description": "Automated quality assurance service that validates designs against production capabilities, material constraints, and quality standards to ensure customer satisfaction and reduce returns",
+        "techStack": "Python + Computer Vision + Rule Engine",
+        "tracesTo": [
+          "NFR-6",
+          "VG-5"
+        ]
+      },
+      {
+        "id": "AC-8",
+        "name": "API Gateway & Load Balancer",
+        "description": "Central entry point managing API routing, rate limiting, authentication, circuit breakers for graceful degradation, and load distribution across services to ensure high availability",
+        "techStack": "Kong + Nginx + Redis + Health monitoring",
+        "tracesTo": [
+          "NFR-3",
+          "NFR-7"
+        ]
+      },
+      {
+        "id": "AC-9",
+        "name": "Fulfillment Management System",
+        "description": "Production partner integration service managing manufacturer networks, production scheduling, quality tracking, shipping coordination, and supply chain reliability for custom products",
+        "techStack": "Java Spring Boot + Apache Kafka + PostgreSQL + Partner APIs",
+        "tracesTo": [
+          "VG-4",
+          "NFR-6",
+          "NFR-7"
+        ]
+      },
+      {
+        "id": "AC-10",
+        "name": "Analytics & Metrics Service",
+        "description": "Comprehensive analytics platform tracking order conversion rates, customer satisfaction scores, system performance metrics, and business intelligence to support continuous improvement and success metrics monitoring",
+        "techStack": "Python + Apache Spark + Elasticsearch + Kibana",
+        "tracesTo": [
+          "NFR-6",
+          "VG-2",
+          "VG-3"
+        ]
+      }
+    ],
+    "dataModel": {
+      "entities": [
+        {
+          "name": "User",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "constraints": "required, unique"
+            },
+            {
+              "name": "userType",
+              "type": "enum",
+              "constraints": "creative|business|gift_buyer"
+            },
+            {
+              "name": "createdAt",
+              "type": "timestamp",
+              "constraints": "required"
+            }
+          ],
+          "relationships": [
+            "Has many GeneratedProduct",
+            "Has many Order",
+            "Belongs to BusinessAccount"
+          ]
+        },
+        {
+          "name": "BusinessAccount",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "companyName",
+              "type": "string",
+              "constraints": "required"
+            },
+            {
+              "name": "brandAssets",
+              "type": "jsonb",
+              "constraints": "logos, colors, fonts"
+            },
+            {
+              "name": "teamMembers",
+              "type": "jsonb",
+              "constraints": "user permissions"
+            }
+          ],
+          "relationships": [
+            "Has many User",
+            "Has many BrandAsset"
+          ]
+        },
+        {
+          "name": "GeneratedProduct",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "userId",
+              "type": "UUID",
+              "constraints": "foreign key"
+            },
+            {
+              "name": "designData",
+              "type": "jsonb",
+              "constraints": "AI parameters, customizations"
+            },
+            {
+              "name": "previewImages",
+              "type": "jsonb",
+              "constraints": "URLs, quality specs"
+            },
+            {
+              "name": "generationTime",
+              "type": "integer",
+              "constraints": "milliseconds"
+            },
+            {
+              "name": "qualityScore",
+              "type": "decimal",
+              "constraints": "0-100 scale"
+            }
+          ],
+          "relationships": [
+            "Belongs to User",
+            "Has many OrderItem",
+            "Has one QualityValidation"
+          ]
+        },
+        {
+          "name": "ProductTemplate",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "category",
+              "type": "enum",
+              "constraints": "creative|business|gift"
+            },
+            {
+              "name": "templateData",
+              "type": "jsonb",
+              "constraints": "design parameters"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "constraints": "required"
+            }
+          ],
+          "relationships": [
+            "Used by GeneratedProduct"
+          ]
+        },
+        {
+          "name": "Order",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "userId",
+              "type": "UUID",
+              "constraints": "foreign key"
+            },
+            {
+              "name": "status",
+              "type": "enum",
+              "constraints": "pending|processing|shipped|delivered"
+            },
+            {
+              "name": "totalAmount",
+              "type": "decimal",
+              "constraints": "required"
+            },
+            {
+              "name": "orderTime",
+              "type": "timestamp",
+              "constraints": "completion tracking"
+            }
+          ],
+          "relationships": [
+            "Belongs to User",
+            "Has many OrderItem",
+            "Has one FulfillmentRequest"
+          ]
+        },
+        {
+          "name": "OrderItem",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "orderId",
+              "type": "UUID",
+              "constraints": "foreign key"
+            },
+            {
+              "name": "generatedProductId",
+              "type": "UUID",
+              "constraints": "foreign key"
+            },
+            {
+              "name": "quantity",
+              "type": "integer",
+              "constraints": "required"
+            },
+            {
+              "name": "unitPrice",
+              "type": "decimal",
+              "constraints": "required"
+            }
+          ],
+          "relationships": [
+            "Belongs to Order",
+            "References GeneratedProduct"
+          ]
+        },
+        {
+          "name": "QualityValidation",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "generatedProductId",
+              "type": "UUID",
+              "constraints": "foreign key"
+            },
+            {
+              "name": "validationResults",
+              "type": "jsonb",
+              "constraints": "quality checks"
+            },
+            {
+              "name": "passedValidation",
+              "type": "boolean",
+              "constraints": "required"
+            },
+            {
+              "name": "qualityIssues",
+              "type": "jsonb",
+              "constraints": "identified problems"
+            }
+          ],
+          "relationships": [
+            "Belongs to GeneratedProduct"
+          ]
+        },
+        {
+          "name": "FulfillmentRequest",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "orderId",
+              "type": "UUID",
+              "constraints": "foreign key"
+            },
+            {
+              "name": "partnerId",
+              "type": "UUID",
+              "constraints": "production partner"
+            },
+            {
+              "name": "status",
+              "type": "enum",
+              "constraints": "queued|production|quality_check|shipped"
+            },
+            {
+              "name": "estimatedDelivery",
+              "type": "timestamp",
+              "constraints": "customer expectation"
+            }
+          ],
+          "relationships": [
+            "Belongs to Order",
+            "Assigned to ProductionPartner"
+          ]
+        },
+        {
+          "name": "ProductionPartner",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "constraints": "required"
+            },
+            {
+              "name": "capabilities",
+              "type": "jsonb",
+              "constraints": "product types, materials"
+            },
+            {
+              "name": "qualityRating",
+              "type": "decimal",
+              "constraints": "performance tracking"
+            },
+            {
+              "name": "isActive",
+              "type": "boolean",
+              "constraints": "availability status"
+            }
+          ],
+          "relationships": [
+            "Has many FulfillmentRequest"
+          ]
+        },
+        {
+          "name": "CustomerFeedback",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "orderId",
+              "type": "UUID",
+              "constraints": "foreign key"
+            },
+            {
+              "name": "satisfactionScore",
+              "type": "decimal",
+              "constraints": "1-5 rating scale"
+            },
+            {
+              "name": "feedback",
+              "type": "text",
+              "constraints": "customer comments"
+            },
+            {
+              "name": "createdAt",
+              "type": "timestamp",
+              "constraints": "required"
+            }
+          ],
+          "relationships": [
+            "Belongs to Order"
+          ]
+        }
+      ]
+    },
+    "diagram": "graph TD\n    A[Design Studio Frontend] --> B[API Gateway & Load Balancer]\n    B --> C[AI Product Generation Engine]\n    B --> D[Preview Renderer]\n    B --> E[Pricing Engine]\n    B --> F[Order Management System]\n    B --> G[User Account & Business Management]\n    \n    C --> H[(Design Cache)]\n    D --> I[(Preview Storage)]\n    E --> J[(Pricing Database)]\n    F --> K[(Order Database)]\n    G --> L[(User Database)]\n    \n    C --> M[Quality Control System]\n    M --> F\n    F --> N[Fulfillment Management System]\n    N --> O[Production Partners]\n    \n    P[Analytics & Metrics Service] --> K\n    P --> L\n    P --> Q[(Analytics Warehouse)]\n    \n    B -.-> R[Circuit Breaker]\n    R -.-> S[Fallback Services]",
+    "reviewIssues": [
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Vision goal VG-2 ('Provide real-time preview of generated products with accurate pricing') has no architecture component directly tracing to it for the pricing aspect",
+        "affectedItems": [
+          "VG-2"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Vision goal VG-3 ('Streamline ordering process from generated product to checkout in minimal steps') has no architecture component directly tracing to it",
+        "affectedItems": [
+          "VG-3"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "warning",
+        "message": "Functional requirement FR-12 ('Creative inspiration templates') traces to VG-1 but no architecture component handles template storage and retrieval",
+        "affectedItems": [
+          "FR-12"
+        ]
+      },
+      {
+        "type": "redundancy",
+        "severity": "warning",
+        "message": "AC-5 (Order Management System) and AC-6 (User Account & Business Management) both handle business account features, creating potential overlap in functionality",
+        "affectedItems": [
+          "AC-5",
+          "AC-6"
+        ]
+      },
+      {
+        "type": "alignment",
+        "severity": "info",
+        "message": "AC-4 (Pricing Engine) traces to VG-2 directly but vision goals should be implemented through functional/non-functional requirements, not directly by architecture components",
+        "affectedItems": [
+          "AC-4",
+          "VG-2"
+        ]
+      }
+    ],
     "createdAt": "2026-03-07T16:27:54.623418+00:00",
     "approvedAt": null
   },
@@ -345,6 +833,17 @@
       "json",
       "clipboard"
     ],
-    "generatedAt": null
+    "generatedAt": null,
+    "repoUrl": "",
+    "repoOwner": "",
+    "repoName": "",
+    "defaultBranch": "main",
+    "lastCommitSha": "",
+    "runStatus": "idle",
+    "runStartedAt": null,
+    "runFinishedAt": null,
+    "workspacePath": "",
+    "lastError": "",
+    "logs": ""
   }
 }

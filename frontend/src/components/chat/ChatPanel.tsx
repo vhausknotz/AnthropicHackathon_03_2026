@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { ScrollArea } from "../ui/scroll-area";
 import type { Message, OperationRecord, ProjectAttachment } from "../../types/project";
 import { MessageList } from "./MessageList";
@@ -28,6 +29,7 @@ interface ChatPanelProps {
   onSendMessage: (content: string) => void;
   onUploadFiles: (files: File[]) => void;
   onRemoveAttachment: (attachmentId: string) => void;
+  onRenameProject: (name: string) => void;
   placeholder?: string;
 }
 
@@ -53,9 +55,23 @@ export function ChatPanel({
   onSendMessage,
   onUploadFiles,
   onRemoveAttachment,
+  onRenameProject,
   placeholder,
 }: ChatPanelProps) {
   const isCancelling = activeOperation?.status === "cancel_requested";
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editNameValue, setEditNameValue] = useState(projectName);
+
+  useEffect(() => {
+    setEditNameValue(projectName);
+  }, [projectName]);
+
+  const handleRenameSubmit = () => {
+    if (editNameValue.trim() && editNameValue !== projectName) {
+      onRenameProject(editNameValue.trim());
+    }
+    setIsEditingName(false);
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
@@ -64,9 +80,30 @@ export function ChatPanel({
           <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Cherry
           </span>
-          <span className="text-sm font-medium text-foreground">
-            {projectName}
-          </span>
+          {isEditingName ? (
+            <input
+              autoFocus
+              className="h-6 w-48 rounded-sm border border-primary/30 bg-background px-1.5 text-sm font-medium text-foreground outline-none focus:border-primary"
+              value={editNameValue}
+              onChange={(e) => setEditNameValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleRenameSubmit();
+                if (e.key === "Escape") {
+                  setEditNameValue(projectName);
+                  setIsEditingName(false);
+                }
+              }}
+              onBlur={handleRenameSubmit}
+            />
+          ) : (
+            <span
+              className="cursor-pointer text-sm font-medium text-foreground hover:underline decoration-muted-foreground/50 underline-offset-4"
+              onClick={() => setIsEditingName(true)}
+              title="Click to rename project"
+            >
+              {projectName}
+            </span>
+          )}
         </div>
         {isSending || isProcessing ? (
           <LoadingSpinner label={activityLabel ?? "Working"} compact />

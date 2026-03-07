@@ -15,6 +15,7 @@ from models import (
     ChatRefineResponse,
     ChatMessage,
     CreateProjectRequest,
+    RenameProjectRequest,
     FixIssueRequest,
     GenerateResponse,
     ImplementExportResponse,
@@ -93,6 +94,17 @@ async def create_project(req: CreateProjectRequest):
 @app.get("/projects", response_model=list[ProjectSummary])
 async def list_projects():
     return project_service.list_projects()
+
+
+@app.put("/projects/{project_id}/rename", response_model=Project)
+async def rename_project(project_id: str, req: RenameProjectRequest):
+    try:
+        project = project_service.get_project(project_id)
+        project.name = req.name
+        project_service.save_project(project)
+        return project
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
 
 
 @app.get("/projects/{project_id}", response_model=Project)
