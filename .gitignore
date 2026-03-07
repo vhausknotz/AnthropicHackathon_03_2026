@@ -15,6 +15,9 @@ build/
 # Data (project JSON files)
 backend/backend/data/projects/
 backend/backend/data/implementations/
+backend/backend/data/attachments/
+backend/data/implementations/
+backend/data/attachments/
 
 # IDE
 .vscode/
