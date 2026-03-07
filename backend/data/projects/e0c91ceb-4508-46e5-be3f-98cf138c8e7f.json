@@ -1,0 +1,66 @@
+{
+  "id": "e0c91ceb-4508-46e5-be3f-98cf138c8e7f",
+  "name": "Untitled Project",
+  "createdAt": "2026-03-07T16:38:32.376262+00:00",
+  "updatedAt": "2026-03-07T16:38:32.376328+00:00",
+  "currentStage": "idea",
+  "idea": {
+    "description": "",
+    "documents": [],
+    "createdAt": "2026-03-07T16:38:32.376198+00:00"
+  },
+  "conversation": [],
+  "attachments": [],
+  "vision": {
+    "status": "draft",
+    "problemStatement": "",
+    "targetUsers": [],
+    "valueProposition": "",
+    "successMetrics": [],
+    "goals": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:38:32.376277+00:00",
+    "approvedAt": null
+  },
+  "requirements": {
+    "status": "draft",
+    "functional": [],
+    "nonFunctional": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:38:32.376288+00:00",
+    "approvedAt": null
+  },
+  "architecture": {
+    "status": "draft",
+    "components": [],
+    "dataModel": {},
+    "diagram": "",
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:38:32.376298+00:00",
+    "approvedAt": null
+  },
+  "backlog": {
+    "status": "draft",
+    "items": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:38:32.376305+00:00",
+    "approvedAt": null
+  },
+  "tests": {
+    "status": "draft",
+    "definitions": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:38:32.376313+00:00",
+    "approvedAt": null
+  },
+  "implement": {
+    "status": "draft",
+    "prompt": "",
+    "exportFormats": [
+      "markdown",
+      "json",
+      "clipboard"
+    ],
+    "generatedAt": null
+  }
+}

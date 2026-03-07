@@ -1,0 +1,858 @@
+{
+  "id": "57d6f70f-d15a-46ef-ab01-eaf783f7b5e0",
+  "name": "I want to create a simple",
+  "createdAt": "2026-03-07T16:38:44.719227+00:00",
+  "updatedAt": "2026-03-07T17:03:44.265036+00:00",
+  "currentStage": "implement",
+  "idea": {
+    "description": "I want to create a simple task-management app. Create, Delete, Edit, Check",
+    "documents": [],
+    "createdAt": "2026-03-07T16:38:44.719156+00:00"
+  },
+  "conversation": [
+    {
+      "id": "06984274-6c2a-4da6-b736-6f5fbdcc69b0",
+      "role": "user",
+      "content": "I want to create a simple task-management app. Create, Delete, Edit, Check",
+      "createdAt": "2026-03-07T16:40:23.024439+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "fff8871f-ee81-46c7-aa01-5f73df613f94",
+      "role": "assistant",
+      "content": "I turned your idea into an initial vision draft. Review it on the right, then approve it or keep refining in chat.",
+      "createdAt": "2026-03-07T16:40:34.366046+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "92f40f8c-6dea-4cfc-a3c2-4ec3bd4d1ff4",
+      "role": "user",
+      "content": "next",
+      "createdAt": "2026-03-07T16:40:52.851755+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "c490016a-c060-4754-9771-3d1b9d284a8e",
+      "role": "user",
+      "content": "redo Test 42",
+      "createdAt": "2026-03-07T17:01:19.046342+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "6f25e414-6679-4ee0-aefe-93a568fb2a99",
+      "role": "assistant",
+      "content": "I need more information about what specifically you want to change with Test 42. Could you clarify what aspect you'd like me to modify?",
+      "createdAt": "2026-03-07T17:01:24.757092+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": [
+        {
+          "id": "test-42-intent",
+          "prompt": "What would you like me to do with Test 42 (which doesn't exist in your current test definitions)?",
+          "options": [
+            {
+              "id": "create-new",
+              "label": "Create a new Test 42 from scratch"
+            },
+            {
+              "id": "modify-existing",
+              "label": "You meant a different test number - let me specify which one"
+            },
+            {
+              "id": "regenerate-all",
+              "label": "Regenerate all test definitions"
+            }
+          ],
+          "allowMultiple": false,
+          "allowCustom": true
+        }
+      ]
+    },
+    {
+      "id": "8efd226b-c807-464b-b614-adf1bae088d2",
+      "role": "user",
+      "content": "Create a new Test 42 from scratch",
+      "createdAt": "2026-03-07T17:02:37.315682+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    },
+    {
+      "id": "8b520555-6e5c-43b6-a914-c38f9f27291b",
+      "role": "assistant",
+      "content": "I've created Test 42 as a comprehensive end-to-end test that validates the complete task lifecycle from creation through deletion. This test covers multiple vision goals and functional requirements in a single integrated scenario.",
+      "createdAt": "2026-03-07T17:03:35.504265+00:00",
+      "editedFromId": null,
+      "superseded": false,
+      "questions": []
+    }
+  ],
+  "attachments": [],
+  "vision": {
+    "status": "approved",
+    "problemStatement": "People struggle with overwhelm and lack of productivity due to complex task management tools that have too many features, causing them to abandon organization systems entirely. There's a need for a dead-simple task manager that focuses purely on core functionality without cognitive overhead.",
+    "targetUsers": [
+      "Busy professionals seeking minimal digital organization",
+      "Students overwhelmed by complex productivity apps",
+      "Anyone who has tried and abandoned feature-heavy task managers"
+    ],
+    "valueProposition": "The only task manager you'll actually use - zero learning curve, instant productivity, with just the four actions that matter: create, edit, complete, and delete tasks.",
+    "successMetrics": [
+      "80% of users still active after 30 days",
+      "Average task completion rate of 65%",
+      "App launch-to-first-task-created under 10 seconds",
+      "User satisfaction score of 4.5+ stars"
+    ],
+    "goals": [
+      {
+        "id": "VG-1",
+        "description": "Enable users to create new tasks in under 3 seconds from app launch"
+      },
+      {
+        "id": "VG-2",
+        "description": "Provide instant task editing with zero navigation required"
+      },
+      {
+        "id": "VG-3",
+        "description": "Deliver satisfying task completion experience that motivates continued use"
+      },
+      {
+        "id": "VG-4",
+        "description": "Allow effortless task deletion without confirmation dialogs for completed items"
+      },
+      {
+        "id": "VG-5",
+        "description": "Maintain app simplicity by never adding features beyond core four actions"
+      },
+      {
+        "id": "VG-6",
+        "description": "Achieve 90% task visibility on single screen without scrolling for typical usage"
+      }
+    ],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:38:44.719244+00:00",
+    "approvedAt": "2026-03-07T16:40:48.834642+00:00"
+  },
+  "requirements": {
+    "status": "approved",
+    "functional": [
+      {
+        "id": "FR-1",
+        "title": "Instant task creation",
+        "description": "Users can create a new task by simply typing in a prominent input field that is immediately available on app launch, with task added on enter key press or submit button",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1"
+        ]
+      },
+      {
+        "id": "FR-2",
+        "title": "In-line task editing",
+        "description": "Users can edit any existing task by clicking/tapping directly on the task text, which becomes editable without opening a separate screen or dialog",
+        "priority": "must",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-3",
+        "title": "Task completion toggle",
+        "description": "Users can mark tasks as complete/incomplete by clicking a checkbox or the task item itself, with visual feedback showing completion state",
+        "priority": "must",
+        "tracesTo": [
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-4",
+        "title": "One-click task deletion",
+        "description": "Users can delete tasks with a single action (delete button/swipe) without confirmation dialogs, especially for completed tasks",
+        "priority": "must",
+        "tracesTo": [
+          "VG-4"
+        ]
+      },
+      {
+        "id": "FR-5",
+        "title": "Task persistence",
+        "description": "All tasks are automatically saved and persist between app sessions without user intervention",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1",
+          "VG-5"
+        ]
+      },
+      {
+        "id": "FR-6",
+        "title": "Visual completion feedback",
+        "description": "Completed tasks display clear visual indicators (strikethrough, different color, animation) to provide satisfying completion experience",
+        "priority": "must",
+        "tracesTo": [
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-7",
+        "title": "Single-screen task display",
+        "description": "All active tasks are displayed on the main screen in a clean list format optimized to show maximum tasks without scrolling",
+        "priority": "must",
+        "tracesTo": [
+          "VG-6"
+        ]
+      },
+      {
+        "id": "FR-8",
+        "title": "Empty task prevention",
+        "description": "System prevents creation of empty tasks and provides subtle feedback when user attempts to create task without content",
+        "priority": "should",
+        "tracesTo": [
+          "VG-1",
+          "VG-5"
+        ]
+      },
+      {
+        "id": "FR-9",
+        "title": "Task ordering",
+        "description": "New tasks appear at the top of the list, completed tasks move to bottom or separate section to maintain focus on active items",
+        "priority": "should",
+        "tracesTo": [
+          "VG-6",
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-10",
+        "title": "Edit cancellation",
+        "description": "Users can cancel task editing by pressing escape key or clicking outside the edit field to revert to original text",
+        "priority": "should",
+        "tracesTo": [
+          "VG-2"
+        ]
+      }
+    ],
+    "nonFunctional": [
+      {
+        "id": "NFR-1",
+        "title": "Launch performance",
+        "description": "App must launch and display the task creation interface within 2 seconds on typical mobile devices and 1 second on desktop",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1"
+        ]
+      },
+      {
+        "id": "NFR-2",
+        "title": "Response time",
+        "description": "All user interactions (create, edit, complete, delete) must provide visual feedback within 100ms and complete within 500ms",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1",
+          "VG-2",
+          "VG-3",
+          "VG-4"
+        ]
+      },
+      {
+        "id": "NFR-3",
+        "title": "Interface simplicity",
+        "description": "User interface must contain only essential elements: task input, task list, and minimal task controls, with no menus, settings, or configuration options",
+        "priority": "must",
+        "tracesTo": [
+          "VG-5"
+        ]
+      },
+      {
+        "id": "NFR-4",
+        "title": "Screen utilization",
+        "description": "Interface must be optimized to display at least 8-12 tasks on typical smartphone screens and 15-20 tasks on desktop without scrolling",
+        "priority": "must",
+        "tracesTo": [
+          "VG-6"
+        ]
+      },
+      {
+        "id": "NFR-5",
+        "title": "Data reliability",
+        "description": "Task data must be saved locally with 99.9% reliability, with automatic save occurring within 1 second of any user action",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1",
+          "VG-2",
+          "VG-3",
+          "VG-4"
+        ]
+      },
+      {
+        "id": "NFR-6",
+        "title": "Cross-platform consistency",
+        "description": "User experience and visual design must be identical across mobile and desktop platforms to ensure zero learning curve when switching devices",
+        "priority": "should",
+        "tracesTo": [
+          "VG-5"
+        ]
+      },
+      {
+        "id": "NFR-7",
+        "title": "Accessibility compliance",
+        "description": "Interface must support screen readers, keyboard navigation, and high contrast modes to ensure usability for users with disabilities",
+        "priority": "should",
+        "tracesTo": [
+          "VG-5",
+          "VG-1"
+        ]
+      }
+    ],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:38:44.719256+00:00",
+    "approvedAt": "2026-03-07T16:42:03.794059+00:00"
+  },
+  "architecture": {
+    "status": "approved",
+    "components": [
+      {
+        "id": "AC-1",
+        "name": "Frontend Application",
+        "description": "Single-page application providing the complete user interface with instant task input, in-line editing, completion toggles, and deletion controls. Implements optimistic UI updates for immediate feedback and manages client-side state.",
+        "techStack": "React + TypeScript + Vite for fast build times, CSS Grid/Flexbox for responsive layout",
+        "tracesTo": [
+          "FR-1",
+          "FR-2",
+          "FR-3",
+          "FR-4",
+          "FR-6",
+          "FR-7",
+          "FR-8",
+          "FR-9",
+          "FR-10",
+          "NFR-1",
+          "NFR-2",
+          "NFR-3",
+          "NFR-4",
+          "NFR-6",
+          "NFR-7"
+        ]
+      },
+      {
+        "id": "AC-2",
+        "name": "Local Storage Manager",
+        "description": "Client-side data persistence layer using browser localStorage with automatic save functionality, data validation, and fallback mechanisms. Handles all CRUD operations locally for maximum performance.",
+        "techStack": "JavaScript localStorage API with JSON serialization, IndexedDB fallback",
+        "tracesTo": [
+          "FR-5",
+          "NFR-5"
+        ]
+      },
+      {
+        "id": "AC-3",
+        "name": "Task State Manager",
+        "description": "Centralized state management for task operations including creation, editing, completion, and deletion. Implements optimistic updates and maintains task ordering logic.",
+        "techStack": "React Context API + useReducer for lightweight state management",
+        "tracesTo": [
+          "FR-1",
+          "FR-2",
+          "FR-3",
+          "FR-4",
+          "FR-9",
+          "NFR-2"
+        ]
+      },
+      {
+        "id": "AC-4",
+        "name": "UI Component Library",
+        "description": "Minimal set of reusable components including TaskInput, TaskItem, and TaskList with built-in accessibility features and consistent styling across platforms.",
+        "techStack": "React functional components with CSS modules, ARIA attributes for accessibility",
+        "tracesTo": [
+          "FR-6",
+          "FR-7",
+          "NFR-3",
+          "NFR-4",
+          "NFR-6",
+          "NFR-7"
+        ]
+      }
+    ],
+    "dataModel": {
+      "entities": [
+        {
+          "name": "Task",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "constraints": "required, max 500 chars"
+            },
+            {
+              "name": "completed",
+              "type": "boolean",
+              "constraints": "default false"
+            },
+            {
+              "name": "createdAt",
+              "type": "timestamp",
+              "constraints": "required"
+            },
+            {
+              "name": "updatedAt",
+              "type": "timestamp",
+              "constraints": "required"
+            },
+            {
+              "name": "order",
+              "type": "number",
+              "constraints": "for sorting, default auto-increment"
+            }
+          ],
+          "relationships": []
+        }
+      ]
+    },
+    "diagram": "graph TD\n  A[Frontend Application] --> B[Task State Manager]\n  A --> C[UI Component Library]\n  B --> D[Local Storage Manager]\n  D --> E[(Browser localStorage)]\n  C --> F[TaskInput Component]\n  C --> G[TaskList Component]\n  C --> H[TaskItem Component]\n  G --> H\n  A --> I[Accessibility Layer]\n  style A fill:#e1f5fe\n  style B fill:#f3e5f5\n  style D fill:#e8f5e8\n  style E fill:#fff3e0",
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:38:44.719266+00:00",
+    "approvedAt": "2026-03-07T16:42:37.103243+00:00"
+  },
+  "backlog": {
+    "status": "approved",
+    "items": [
+      {
+        "id": "BL-1",
+        "title": "Project setup and build configuration",
+        "description": "Initialize React + TypeScript + Vite project with development environment, linting, and basic folder structure",
+        "acceptanceCriteria": [
+          "Given a new project, when running npm create vite, then a React TypeScript project is created",
+          "The project must include ESLint and Prettier configuration",
+          "The build process must complete in under 10 seconds",
+          "Development server must start and display default React app"
+        ],
+        "storyPoints": 2,
+        "tracesTo": [
+          "AC-1",
+          "NFR-1"
+        ]
+      },
+      {
+        "id": "BL-2",
+        "title": "Task entity and data model implementation",
+        "description": "Create Task interface/type with id, text, completed, createdAt, updatedAt, and order fields with proper TypeScript typing",
+        "acceptanceCriteria": [
+          "Given Task interface, when creating a task object, then all required fields are enforced",
+          "The id field must be UUID type",
+          "The text field must have max 500 character constraint",
+          "The completed field must default to false",
+          "Timestamps must be properly typed and auto-generated"
+        ],
+        "storyPoints": 2,
+        "tracesTo": [
+          "AC-2"
+        ]
+      },
+      {
+        "id": "BL-3",
+        "title": "Local Storage Manager implementation",
+        "description": "Build client-side persistence layer with localStorage API, JSON serialization, and IndexedDB fallback for task CRUD operations",
+        "acceptanceCriteria": [
+          "Given a task object, when saving to localStorage, then data persists after browser refresh",
+          "The system must handle localStorage quota exceeded errors gracefully",
+          "IndexedDB must be used as fallback when localStorage is unavailable",
+          "All save operations must complete within 1 second",
+          "Data retrieval must have 99.9% reliability"
+        ],
+        "storyPoints": 5,
+        "tracesTo": [
+          "AC-2",
+          "FR-5",
+          "NFR-5"
+        ]
+      },
+      {
+        "id": "BL-4",
+        "title": "Task State Manager with Context API",
+        "description": "Implement centralized state management using React Context and useReducer for task operations and optimistic updates",
+        "acceptanceCriteria": [
+          "Given task operations, when dispatching actions, then state updates immediately",
+          "The reducer must handle CREATE, UPDATE, DELETE, TOGGLE_COMPLETE actions",
+          "Optimistic updates must provide immediate UI feedback",
+          "State must persist task ordering with new tasks at top",
+          "All state changes must trigger within 100ms"
+        ],
+        "storyPoints": 5,
+        "tracesTo": [
+          "AC-3",
+          "FR-1",
+          "FR-2",
+          "FR-3",
+          "FR-4",
+          "FR-9",
+          "NFR-2"
+        ]
+      },
+      {
+        "id": "BL-5",
+        "title": "TaskInput component with instant creation",
+        "description": "Build task input component with auto-focus, enter key submission, and empty task prevention",
+        "acceptanceCriteria": [
+          "Given app launch, when page loads, then input field is automatically focused",
+          "Given text input, when pressing Enter, then task is created and input clears",
+          "Given empty input, when attempting to create task, then subtle feedback prevents creation",
+          "The input must be visually prominent on the interface",
+          "Task creation must complete within 3 seconds from app launch"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "AC-4",
+          "FR-1",
+          "FR-8",
+          "NFR-1"
+        ]
+      },
+      {
+        "id": "BL-6",
+        "title": "TaskItem component with inline editing",
+        "description": "Create individual task component with click-to-edit functionality, completion toggle, and delete action",
+        "acceptanceCriteria": [
+          "Given a task, when clicking on text, then it becomes editable without navigation",
+          "Given edit mode, when pressing Escape or clicking outside, then edit cancels",
+          "Given a task, when clicking checkbox, then completion state toggles immediately",
+          "The task must show visual completion feedback (strikethrough, color change)",
+          "Delete button must remove task with single click without confirmation"
+        ],
+        "storyPoints": 5,
+        "tracesTo": [
+          "AC-1",
+          "AC-4",
+          "FR-2",
+          "FR-3",
+          "FR-4",
+          "FR-6",
+          "FR-10"
+        ]
+      },
+      {
+        "id": "BL-7",
+        "title": "TaskList component with optimal display",
+        "description": "Build main task list container that displays all tasks with proper ordering and screen utilization",
+        "acceptanceCriteria": [
+          "Given tasks, when displaying list, then active tasks appear before completed tasks",
+          "Given typical smartphone, when viewing list, then 8-12 tasks visible without scrolling",
+          "Given desktop screen, when viewing list, then 15-20 tasks visible without scrolling",
+          "The list must handle empty state gracefully",
+          "New tasks must appear at the top of active tasks"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "AC-4",
+          "FR-7",
+          "FR-9",
+          "NFR-4"
+        ]
+      },
+      {
+        "id": "BL-8",
+        "title": "Responsive CSS layout and styling",
+        "description": "Implement responsive design with CSS Grid/Flexbox for consistent experience across mobile and desktop",
+        "acceptanceCriteria": [
+          "Given any screen size, when viewing app, then interface adapts appropriately",
+          "The design must be identical across mobile and desktop platforms",
+          "Interface must contain only essential elements with no menus or settings",
+          "Typography and spacing must optimize task visibility",
+          "High contrast mode must be supported"
+        ],
+        "storyPoints": 5,
+        "tracesTo": [
+          "AC-1",
+          "AC-4",
+          "NFR-3",
+          "NFR-4",
+          "NFR-6"
+        ]
+      },
+      {
+        "id": "BL-9",
+        "title": "Accessibility implementation",
+        "description": "Add ARIA attributes, keyboard navigation, and screen reader support to all interactive elements",
+        "acceptanceCriteria": [
+          "Given screen reader, when navigating app, then all elements are properly announced",
+          "Given keyboard only, when using app, then all functions are accessible via keyboard",
+          "The task input must have proper labels and ARIA attributes",
+          "Focus indicators must be clearly visible on all interactive elements",
+          "Color contrast must meet WCAG AA standards"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "AC-4",
+          "NFR-7"
+        ]
+      },
+      {
+        "id": "BL-10",
+        "title": "Performance optimization and caching",
+        "description": "Optimize app loading, implement efficient re-renders, and ensure fast response times for all interactions",
+        "acceptanceCriteria": [
+          "Given app launch, when loading, then interface displays within 2 seconds on mobile",
+          "Given desktop, when launching app, then interface displays within 1 second",
+          "Given user interaction, when performing any action, then visual feedback appears within 100ms",
+          "The app bundle size must be minimized for fast loading",
+          "React components must use proper memoization to prevent unnecessary re-renders"
+        ],
+        "storyPoints": 5,
+        "tracesTo": [
+          "AC-1",
+          "NFR-1",
+          "NFR-2"
+        ]
+      },
+      {
+        "id": "BL-11",
+        "title": "Main App integration and state connection",
+        "description": "Connect all components together in main App component with proper state management and data flow",
+        "acceptanceCriteria": [
+          "Given all components, when integrated, then task operations work end-to-end",
+          "The Context Provider must wrap all components properly",
+          "Data must flow correctly from storage through state to UI",
+          "All four core actions (create, edit, complete, delete) must work seamlessly",
+          "App must handle edge cases like rapid clicking or network interruptions"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "AC-3",
+          "FR-1",
+          "FR-2",
+          "FR-3",
+          "FR-4"
+        ]
+      },
+      {
+        "id": "BL-12",
+        "title": "Error handling and data validation",
+        "description": "Implement comprehensive error handling, data validation, and graceful failure recovery throughout the application",
+        "acceptanceCriteria": [
+          "Given storage errors, when saving fails, then user receives appropriate feedback",
+          "Given corrupted data, when loading, then app recovers gracefully with empty state",
+          "The system must validate task text length and content",
+          "Storage quota exceeded errors must be handled without data loss",
+          "Network connectivity issues must not break local functionality"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-2",
+          "FR-5",
+          "FR-8",
+          "NFR-5"
+        ]
+      },
+      {
+        "id": "BL-13",
+        "title": "Production build and deployment setup",
+        "description": "Configure production build optimization, create deployment pipeline, and ensure app works in production environment",
+        "acceptanceCriteria": [
+          "Given production build, when deploying, then app loads and functions correctly",
+          "The build must be optimized for size and performance",
+          "Static assets must be properly cached",
+          "App must work offline after initial load",
+          "Production environment must meet all performance requirements"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "NFR-1",
+          "NFR-2"
+        ]
+      },
+      {
+        "id": "BL-14",
+        "title": "Cross-browser testing and compatibility fixes",
+        "description": "Test application across different browsers and devices, fix compatibility issues, and ensure consistent experience",
+        "acceptanceCriteria": [
+          "Given Chrome, Firefox, Safari, when using app, then functionality is identical",
+          "Given different mobile devices, when testing, then performance meets requirements",
+          "localStorage functionality must work across all supported browsers",
+          "Visual design must be consistent across all platforms",
+          "All interactions must meet response time requirements on different devices"
+        ],
+        "storyPoints": 3,
+        "tracesTo": [
+          "AC-1",
+          "AC-2",
+          "NFR-6",
+          "NFR-1",
+          "NFR-2"
+        ]
+      }
+    ],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T16:38:44.719277+00:00",
+    "approvedAt": "2026-03-07T16:43:33.394398+00:00"
+  },
+  "tests": {
+    "status": "approved",
+    "definitions": [
+      {
+        "id": "TD-42",
+        "title": "Complete task lifecycle validation",
+        "type": "e2e",
+        "scenario": "Given a fresh app instance, when a user creates a task 'Test Task 42', edits it to 'Updated Task 42', marks it complete, and then deletes it, then each operation completes successfully with proper visual feedback and state persistence",
+        "tracesTo": [
+          "VG-1",
+          "VG-2",
+          "VG-3",
+          "VG-4",
+          "FR-1",
+          "FR-2",
+          "FR-3",
+          "FR-4"
+        ]
+      }
+    ],
+    "reviewIssues": [
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Vision goal VG-5 ('Maintain app simplicity by never adding features beyond core four actions') has no test coverage",
+        "affectedItems": [
+          "VG-5"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Vision goal VG-6 ('Achieve 90% task visibility on single screen without scrolling') has no test coverage",
+        "affectedItems": [
+          "VG-6"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Functional requirement FR-5 ('Task persistence') has no test coverage for auto-save functionality",
+        "affectedItems": [
+          "FR-5"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Functional requirement FR-6 ('Visual completion feedback') has no test coverage for strikethrough/color change",
+        "affectedItems": [
+          "FR-6"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Functional requirement FR-7 ('Single-screen task display') has no test coverage",
+        "affectedItems": [
+          "FR-7"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Functional requirement FR-8 ('Empty task prevention') has no test coverage",
+        "affectedItems": [
+          "FR-8"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Functional requirement FR-9 ('Task ordering') has no test coverage",
+        "affectedItems": [
+          "FR-9"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Functional requirement FR-10 ('Edit cancellation') has no test coverage",
+        "affectedItems": [
+          "FR-10"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "All non-functional requirements NFR-1 through NFR-7 have no test coverage",
+        "affectedItems": [
+          "NFR-1",
+          "NFR-2",
+          "NFR-3",
+          "NFR-4",
+          "NFR-5",
+          "NFR-6",
+          "NFR-7"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "Architecture components AC-1, AC-2, AC-3, AC-4 have no specific test coverage",
+        "affectedItems": [
+          "AC-1",
+          "AC-2",
+          "AC-3",
+          "AC-4"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "error",
+        "message": "All backlog items BL-1 through BL-14 have no test coverage",
+        "affectedItems": [
+          "BL-1",
+          "BL-2",
+          "BL-3",
+          "BL-4",
+          "BL-5",
+          "BL-6",
+          "BL-7",
+          "BL-8",
+          "BL-9",
+          "BL-10",
+          "BL-11",
+          "BL-12",
+          "BL-13",
+          "BL-14"
+        ]
+      },
+      {
+        "type": "alignment",
+        "severity": "warning",
+        "message": "Test TD-42 covers complete task lifecycle but doesn't validate timing requirements from VG-1 (3 seconds) or provide satisfaction measurement from VG-3",
+        "affectedItems": [
+          "TD-42",
+          "VG-1",
+          "VG-3"
+        ]
+      }
+    ],
+    "createdAt": "2026-03-07T16:38:44.719286+00:00",
+    "approvedAt": "2026-03-07T17:03:44.264968+00:00"
+  },
+  "implement": {
+    "status": "draft",
+    "prompt": "",
+    "exportFormats": [
+      "markdown",
+      "json",
+      "clipboard"
+    ],
+    "generatedAt": null
+  }
+}

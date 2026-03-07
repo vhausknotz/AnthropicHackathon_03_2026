@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { Home, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useProject } from "../../hooks/useProject";
 import { ProgressRail } from "./ProgressRail";
 import { ChatPanel } from "../chat/ChatPanel";
@@ -107,7 +107,7 @@ export function AppShell() {
               onClick={goHome}
               title="Back to projects"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <Home className="h-4 w-4" />
             </Button>
             <div className="min-w-0">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

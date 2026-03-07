@@ -1,0 +1,741 @@
+{
+  "id": "226303e1-a776-40db-bd1a-2a724f8118be",
+  "name": "Untitled Project",
+  "createdAt": "2026-03-07T16:26:48.135171+00:00",
+  "updatedAt": "2026-03-07T16:28:57.929208+00:00",
+  "currentStage": "backlog",
+  "idea": {
+    "description": "We want to create a tool that lets multiple users manage their tasks",
+    "documents": [],
+    "createdAt": "2026-03-07T12:56:08.062357+00:00"
+  },
+  "conversation": [],
+  "attachments": [],
+  "vision": {
+    "status": "approved",
+    "problemStatement": "Teams and individuals struggle to coordinate tasks effectively across multiple people, leading to missed deadlines, duplicated work, and lack of visibility into project progress. Current solutions are either too complex for simple coordination or too basic for meaningful collaboration.",
+    "targetUsers": [
+      "Small team leaders managing 3-10 people",
+      "Remote workers collaborating on shared projects",
+      "Project coordinators juggling multiple stakeholders"
+    ],
+    "valueProposition": "A streamlined task management tool that makes multi-user coordination effortless without overwhelming complexity, enabling teams to stay aligned and productive regardless of location or team size",
+    "successMetrics": [
+      "80% of teams complete projects on time within 3 months of adoption",
+      "Average task completion rate increases by 35%",
+      "User engagement of 4+ sessions per week per active user",
+      "90% user retention after 30 days"
+    ],
+    "goals": [
+      {
+        "id": "VG-1",
+        "description": "Enable seamless task assignment and ownership tracking across multiple users"
+      },
+      {
+        "id": "VG-2",
+        "description": "Provide real-time visibility into task progress and team workload distribution"
+      },
+      {
+        "id": "VG-3",
+        "description": "Support flexible collaboration workflows that adapt to different team structures"
+      },
+      {
+        "id": "VG-4",
+        "description": "Deliver an intuitive user experience that requires minimal onboarding"
+      },
+      {
+        "id": "VG-5",
+        "description": "Ensure reliable synchronization and conflict resolution for concurrent task updates"
+      }
+    ],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T12:56:08.062478+00:00",
+    "approvedAt": "2026-03-07T12:59:37.505511+00:00"
+  },
+  "requirements": {
+    "status": "approved",
+    "functional": [
+      {
+        "id": "FR-1",
+        "title": "Create and manage tasks",
+        "description": "Users or AIs can create tasks with title, description, due date, priority level, and assign them to specific team members or leave unassigned",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1"
+        ]
+      },
+      {
+        "id": "FR-2",
+        "title": "Task assignment and reassignment",
+        "description": "Users can assign tasks to team members, reassign existing tasks, and accept or decline task assignments with notification to relevant parties",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1"
+        ]
+      },
+      {
+        "id": "FR-3",
+        "title": "Task status tracking",
+        "description": "Users can update task status through predefined states (not started, in progress, blocked, completed) with automatic timestamp logging",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1",
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-4",
+        "title": "Real-time task dashboard",
+        "description": "Display a comprehensive dashboard showing all tasks with current status, assignees, due dates, and progress indicators that updates automatically",
+        "priority": "must",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-5",
+        "title": "Team workload visualization",
+        "description": "Provide visual representation of each team member's current task load, including task count, priority distribution, and capacity indicators",
+        "priority": "must",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-6",
+        "title": "User authentication and team management",
+        "description": "Users can create accounts, form teams by inviting members via email, and manage team membership with role-based permissions",
+        "priority": "must",
+        "tracesTo": [
+          "VG-1",
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-7",
+        "title": "Flexible task organization",
+        "description": "Support multiple organizational methods including projects, categories, tags, and custom groupings that teams can configure based on their workflow",
+        "priority": "should",
+        "tracesTo": [
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-8",
+        "title": "Task filtering and search",
+        "description": "Users can filter tasks by assignee, status, due date, priority, and project, plus search by keywords in task titles and descriptions",
+        "priority": "should",
+        "tracesTo": [
+          "VG-2",
+          "VG-4"
+        ]
+      },
+      {
+        "id": "FR-9",
+        "title": "Task comments and updates",
+        "description": "Team members can add comments to tasks, mention other users, and attach files with automatic notifications to relevant parties",
+        "priority": "should",
+        "tracesTo": [
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-10",
+        "title": "Due date notifications",
+        "description": "Automatic email and in-app notifications for upcoming due dates, overdue tasks, and task assignment changes",
+        "priority": "should",
+        "tracesTo": [
+          "VG-1",
+          "VG-2"
+        ]
+      },
+      {
+        "id": "FR-11",
+        "title": "Task dependency management",
+        "description": "Users can set task dependencies where completion of one task unlocks or triggers another, with visual dependency mapping",
+        "priority": "could",
+        "tracesTo": [
+          "VG-3"
+        ]
+      },
+      {
+        "id": "FR-12",
+        "title": "Bulk task operations",
+        "description": "Users can select multiple tasks to perform batch operations like status updates, reassignment, or deletion",
+        "priority": "could",
+        "tracesTo": [
+          "VG-4"
+        ]
+      },
+      {
+        "id": "FR-13",
+        "title": "Conflict resolution interface",
+        "description": "When concurrent edits occur, display a clear interface showing conflicting changes and allow users to choose which version to keep",
+        "priority": "must",
+        "tracesTo": [
+          "VG-5"
+        ]
+      }
+    ],
+    "nonFunctional": [
+      {
+        "id": "NFR-1",
+        "title": "Real-time synchronization performance",
+        "description": "Task updates must propagate to all team members within 2 seconds under normal network conditions",
+        "priority": "must",
+        "tracesTo": [
+          "VG-2",
+          "VG-5"
+        ]
+      },
+      {
+        "id": "NFR-2",
+        "title": "User interface simplicity",
+        "description": "New users must be able to create their first task and assign it within 3 minutes of account creation without external help",
+        "priority": "must",
+        "tracesTo": [
+          "VG-4"
+        ]
+      },
+      {
+        "id": "NFR-3",
+        "title": "System availability",
+        "description": "The application must maintain 99.5% uptime during business hours (6 AM - 10 PM local time) across all supported time zones",
+        "priority": "must",
+        "tracesTo": [
+          "VG-2"
+        ]
+      },
+      {
+        "id": "NFR-4",
+        "title": "Concurrent user support",
+        "description": "The system must support at least 50 concurrent users per team without performance degradation",
+        "priority": "should",
+        "tracesTo": [
+          "VG-5"
+        ]
+      },
+      {
+        "id": "NFR-5",
+        "title": "Cross-platform compatibility",
+        "description": "The application must function consistently across desktop browsers (Chrome, Firefox, Safari, Edge) and mobile devices (iOS Safari, Chrome Mobile)",
+        "priority": "should",
+        "tracesTo": [
+          "VG-3",
+          "VG-4"
+        ]
+      },
+      {
+        "id": "NFR-6",
+        "title": "Data consistency and recovery",
+        "description": "All task data must be automatically backed up every 5 minutes with the ability to recover from data conflicts without data loss",
+        "priority": "must",
+        "tracesTo": [
+          "VG-5"
+        ]
+      },
+      {
+        "id": "NFR-7",
+        "title": "Scalable team size support",
+        "description": "The system architecture must support teams ranging from 3 to 50 members without requiring different pricing tiers or feature limitations",
+        "priority": "should",
+        "tracesTo": [
+          "VG-3"
+        ]
+      }
+    ],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T12:56:08.062494+00:00",
+    "approvedAt": "2026-03-07T13:13:16.107947+00:00"
+  },
+  "architecture": {
+    "status": "approved",
+    "components": [
+      {
+        "id": "AC-1",
+        "name": "Web Frontend",
+        "description": "React-based single-page application providing the main user interface for task management, real-time dashboard, and team collaboration features",
+        "techStack": "React + TypeScript + WebSocket client + PWA capabilities",
+        "tracesTo": [
+          "FR-4",
+          "FR-5",
+          "FR-8",
+          "FR-12",
+          "FR-13",
+          "NFR-2",
+          "NFR-5"
+        ]
+      },
+      {
+        "id": "AC-2",
+        "name": "API Gateway",
+        "description": "Central entry point handling authentication, rate limiting, request routing, and API versioning for all client requests",
+        "techStack": "Node.js + Express + JWT authentication + Rate limiting middleware",
+        "tracesTo": [
+          "FR-6",
+          "NFR-3",
+          "NFR-4"
+        ]
+      },
+      {
+        "id": "AC-3",
+        "name": "Task Management Service",
+        "description": "Core business logic service handling task CRUD operations, assignment workflows, status tracking, and bulk operations with integrated search capabilities",
+        "techStack": "Node.js + Express + Elasticsearch for search indexing",
+        "tracesTo": [
+          "FR-1",
+          "FR-2",
+          "FR-3",
+          "FR-7",
+          "FR-8",
+          "FR-11",
+          "FR-12"
+        ]
+      },
+      {
+        "id": "AC-4",
+        "name": "Real-time Synchronization Engine",
+        "description": "WebSocket-based service managing real-time updates, conflict detection, and resolution for concurrent task modifications",
+        "techStack": "Socket.io + Redis for session management + Operational Transform algorithms",
+        "tracesTo": [
+          "FR-4",
+          "FR-13",
+          "NFR-1",
+          "NFR-4"
+        ]
+      },
+      {
+        "id": "AC-5",
+        "name": "User Management Service",
+        "description": "Handles user authentication, team creation, member invitations, and role-based access control",
+        "techStack": "Node.js + Express + bcrypt + Email service integration",
+        "tracesTo": [
+          "FR-6",
+          "NFR-7"
+        ]
+      },
+      {
+        "id": "AC-6",
+        "name": "Notification Service",
+        "description": "Manages email notifications, in-app alerts, and push notifications for due dates, assignments, and task updates",
+        "techStack": "Node.js + Email service (SendGrid) + Push notification APIs",
+        "tracesTo": [
+          "FR-2",
+          "FR-9",
+          "FR-10"
+        ]
+      },
+      {
+        "id": "AC-7",
+        "name": "Primary Database",
+        "description": "Main PostgreSQL database storing all application data with read replicas for performance and automated backups",
+        "techStack": "PostgreSQL with read replicas + Automated backup every 5 minutes",
+        "tracesTo": [
+          "FR-1",
+          "FR-2",
+          "FR-3",
+          "FR-6",
+          "NFR-3",
+          "NFR-6"
+        ]
+      },
+      {
+        "id": "AC-8",
+        "name": "File Storage Service",
+        "description": "Handles file uploads, storage, and retrieval for task attachments with CDN integration",
+        "techStack": "AWS S3 + CloudFront CDN",
+        "tracesTo": [
+          "FR-9"
+        ]
+      },
+      {
+        "id": "AC-9",
+        "name": "Search Index Component",
+        "description": "Dedicated Elasticsearch cluster for fast task search, filtering, and full-text search capabilities across task titles and descriptions",
+        "techStack": "Elasticsearch cluster with automatic indexing",
+        "tracesTo": [
+          "FR-8"
+        ]
+      },
+      {
+        "id": "AC-10",
+        "name": "Backup and Recovery Service",
+        "description": "Automated backup system performing incremental backups every 5 minutes with point-in-time recovery and conflict resolution capabilities",
+        "techStack": "PostgreSQL WAL-E + AWS S3 + Custom recovery scripts",
+        "tracesTo": [
+          "NFR-6"
+        ]
+      }
+    ],
+    "dataModel": {
+      "entities": [
+        {
+          "name": "User",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "constraints": "required, unique, max 255"
+            },
+            {
+              "name": "password_hash",
+              "type": "string",
+              "constraints": "required"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "constraints": "required, max 255"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp",
+              "constraints": "required"
+            },
+            {
+              "name": "last_active",
+              "type": "timestamp",
+              "constraints": ""
+            }
+          ],
+          "relationships": [
+            "Member of many Teams",
+            "Assigned to many Tasks",
+            "Author of many Tasks"
+          ]
+        },
+        {
+          "name": "Team",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "constraints": "required, max 255"
+            },
+            {
+              "name": "owner_id",
+              "type": "UUID",
+              "constraints": "required, foreign key to User"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp",
+              "constraints": "required"
+            }
+          ],
+          "relationships": [
+            "Has many Users",
+            "Has many Projects",
+            "Has many Tasks"
+          ]
+        },
+        {
+          "name": "Project",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "constraints": "required, max 255"
+            },
+            {
+              "name": "description",
+              "type": "text",
+              "constraints": ""
+            },
+            {
+              "name": "team_id",
+              "type": "UUID",
+              "constraints": "required, foreign key to Team"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp",
+              "constraints": "required"
+            }
+          ],
+          "relationships": [
+            "Belongs to Team",
+            "Has many Tasks"
+          ]
+        },
+        {
+          "name": "Task",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "constraints": "required, max 255"
+            },
+            {
+              "name": "description",
+              "type": "text",
+              "constraints": ""
+            },
+            {
+              "name": "status",
+              "type": "enum",
+              "constraints": "not_started, in_progress, blocked, completed"
+            },
+            {
+              "name": "priority",
+              "type": "enum",
+              "constraints": "low, medium, high, urgent"
+            },
+            {
+              "name": "due_date",
+              "type": "timestamp",
+              "constraints": ""
+            },
+            {
+              "name": "assigned_to",
+              "type": "UUID",
+              "constraints": "foreign key to User"
+            },
+            {
+              "name": "created_by",
+              "type": "UUID",
+              "constraints": "required, foreign key to User"
+            },
+            {
+              "name": "team_id",
+              "type": "UUID",
+              "constraints": "required, foreign key to Team"
+            },
+            {
+              "name": "project_id",
+              "type": "UUID",
+              "constraints": "foreign key to Project"
+            },
+            {
+              "name": "tags",
+              "type": "text[]",
+              "constraints": "array of strings"
+            },
+            {
+              "name": "custom_fields",
+              "type": "jsonb",
+              "constraints": "flexible key-value storage"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp",
+              "constraints": "required"
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp",
+              "constraints": "required"
+            }
+          ],
+          "relationships": [
+            "Belongs to Team",
+            "Belongs to Project",
+            "Assigned to User",
+            "Created by User",
+            "Has many Comments",
+            "Has many Dependencies"
+          ]
+        },
+        {
+          "name": "TaskDependency",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "prerequisite_task_id",
+              "type": "UUID",
+              "constraints": "required, foreign key to Task"
+            },
+            {
+              "name": "dependent_task_id",
+              "type": "UUID",
+              "constraints": "required, foreign key to Task"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp",
+              "constraints": "required"
+            }
+          ],
+          "relationships": [
+            "Links two Tasks"
+          ]
+        },
+        {
+          "name": "Comment",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "content",
+              "type": "text",
+              "constraints": "required"
+            },
+            {
+              "name": "task_id",
+              "type": "UUID",
+              "constraints": "required, foreign key to Task"
+            },
+            {
+              "name": "author_id",
+              "type": "UUID",
+              "constraints": "required, foreign key to User"
+            },
+            {
+              "name": "mentions",
+              "type": "UUID[]",
+              "constraints": "array of User IDs"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp",
+              "constraints": "required"
+            }
+          ],
+          "relationships": [
+            "Belongs to Task",
+            "Written by User"
+          ]
+        },
+        {
+          "name": "Attachment",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID",
+              "constraints": "primary key"
+            },
+            {
+              "name": "filename",
+              "type": "string",
+              "constraints": "required, max 255"
+            },
+            {
+              "name": "file_path",
+              "type": "string",
+              "constraints": "required"
+            },
+            {
+              "name": "file_size",
+              "type": "integer",
+              "constraints": "required"
+            },
+            {
+              "name": "task_id",
+              "type": "UUID",
+              "constraints": "required, foreign key to Task"
+            },
+            {
+              "name": "uploaded_by",
+              "type": "UUID",
+              "constraints": "required, foreign key to User"
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp",
+              "constraints": "required"
+            }
+          ],
+          "relationships": [
+            "Belongs to Task",
+            "Uploaded by User"
+          ]
+        }
+      ]
+    },
+    "diagram": "graph TD\n  A[Web Frontend] --> B[API Gateway]\n  B --> C[Task Management Service]\n  B --> D[User Management Service]\n  B --> E[Notification Service]\n  C --> F[Primary Database]\n  C --> G[Search Index Component]\n  D --> F\n  E --> F\n  H[Real-time Sync Engine] --> F\n  H --> I[Redis Cache]\n  A --> H\n  C --> J[File Storage Service]\n  F --> K[Backup and Recovery Service]\n  K --> L[S3 Backup Storage]",
+    "reviewIssues": [
+      {
+        "type": "conflict",
+        "severity": "error",
+        "message": "AC-4 Real-time Synchronization Engine uses WebSocket + Socket.io but AC-3 Task Management Service uses Elasticsearch for search, creating potential conflict with NFR-1 (2-second propagation requirement) as search index updates may lag behind real-time updates",
+        "affectedItems": [
+          "AC-3",
+          "AC-4",
+          "AC-9",
+          "NFR-1"
+        ]
+      },
+      {
+        "type": "redundancy",
+        "severity": "warning",
+        "message": "AC-9 Search Index Component duplicates search functionality already described in AC-3 Task Management Service which includes 'integrated search capabilities' and 'Elasticsearch for search indexing'",
+        "affectedItems": [
+          "AC-3",
+          "AC-9"
+        ]
+      },
+      {
+        "type": "alignment",
+        "severity": "warning",
+        "message": "Data model includes Project entity and complex custom_fields/tags structure that goes beyond the vision's focus on 'streamlined task management' and 'without overwhelming complexity' (VG-4)",
+        "affectedItems": [
+          "VG-4",
+          "Project",
+          "Task.custom_fields",
+          "Task.tags"
+        ]
+      },
+      {
+        "type": "gap",
+        "severity": "info",
+        "message": "Architecture diagram shows Redis Cache connected to Real-time Sync Engine but Redis is not explicitly mentioned in AC-4's tech stack description, only 'Redis for session management'",
+        "affectedItems": [
+          "AC-4"
+        ]
+      }
+    ],
+    "createdAt": "2026-03-07T12:56:08.062508+00:00",
+    "approvedAt": "2026-03-07T16:28:57.929150+00:00"
+  },
+  "backlog": {
+    "status": "draft",
+    "items": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T12:56:08.062517+00:00",
+    "approvedAt": null
+  },
+  "tests": {
+    "status": "draft",
+    "definitions": [],
+    "reviewIssues": [],
+    "createdAt": "2026-03-07T12:56:08.062524+00:00",
+    "approvedAt": null
+  },
+  "implement": {
+    "status": "draft",
+    "prompt": "",
+    "exportFormats": [
+      "markdown",
+      "json",
+      "clipboard"
+    ],
+    "generatedAt": null
+  }
+}
