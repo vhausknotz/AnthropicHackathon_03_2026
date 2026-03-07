@@ -17,6 +17,7 @@ class OperationService:
     def __init__(self):
         self._records: dict[str, OperationRecord] = {}
         self._tasks: dict[str, asyncio.Task] = {}
+        self._project_locks: dict[str, asyncio.Lock] = {}
 
     def start(
         self,
@@ -57,6 +58,7 @@ class OperationService:
 
     async def _run(self, operation_id: str, runner: OperationRunner) -> None:
         record = self._records[operation_id]
+        project_lock = self._project_locks.setdefault(record.project_id, asyncio.Lock())
 
         def progress(message: str) -> None:
             current = self._records[operation_id]
@@ -66,7 +68,8 @@ class OperationService:
             current.updated_at = _now()
 
         try:
-            payload = await runner(progress)
+            async with project_lock:
+                payload = await runner(progress)
             record = self._records[operation_id]
             record.status = OperationStatus.COMPLETED
             record.status_message = payload.get("statusMessage", record.status_message or "Completed")

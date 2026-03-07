@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from models import Project, _now
+from models import Project, Stage, _now
 
 
 class PromptBuilder:
@@ -68,6 +68,19 @@ class PromptBuilder:
     def generate_prompt(self, project: Project) -> str:
         """Generate and store the implementation prompt on the project."""
         return self.build_markdown(project)
+
+    def build_stage_markdown(self, project: Project, stage: Stage) -> str:
+        if stage == Stage.VISION:
+            return self._section_overview(project)
+        if stage == Stage.REQUIREMENTS:
+            return self._section_requirements(project)
+        if stage == Stage.ARCHITECTURE:
+            return self._section_architecture(project)
+        if stage == Stage.BACKLOG:
+            return self._section_tasks(project)
+        if stage == Stage.TESTS:
+            return self._section_tests(project)
+        raise ValueError(f"Unsupported stage export: {stage.value}")
 
     # ------------------------------------------------------------------
     # Section builders

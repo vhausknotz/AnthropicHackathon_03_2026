@@ -3,18 +3,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   approveStage as apiApproveStage,
   cancelOperation as apiCancelOperation,
-  cascadeStage as apiCascadeStage,
+  deleteProjectAttachment as apiDeleteProjectAttachment,
   exportImplement as apiExportImplement,
+  exportStage as apiExportStage,
   fetchOperation as apiFetchOperation,
   fetchProject as apiFetchProject,
   getStageIssues,
   getStageStatus,
   listProjects as apiListProjects,
-  reviewStage as apiReviewStage,
   startChatOperation as apiStartChatOperation,
+  startFixIssueOperation as apiStartFixIssueOperation,
   startGenerateOperation as apiStartGenerateOperation,
   startImplementOperation as apiStartImplementOperation,
-  updateStage as apiUpdateStage,
+  startSaveStageOperation as apiStartSaveStageOperation,
   uploadProjectAttachments as apiUploadProjectAttachments,
   createProject as apiCreateProject,
 } from "../api/project";
@@ -91,6 +92,7 @@ export function useProject() {
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [activeOperationId, setActiveOperationId] = useState<string | null>(null);
   const [activePromptMessageId, setActivePromptMessageId] = useState<string | null>(null);
+  const [pendingAssistantMessageId, setPendingAssistantMessageId] = useState<string | null>(null);
 
   const syncProjectSelection = useCallback((nextProjectId: string | null, replace = false) => {
     setProjectId(nextProjectId);
@@ -117,6 +119,7 @@ export function useProject() {
     setEditingMessage(null);
     setActiveOperationId(null);
     setActivePromptMessageId(null);
+    setPendingAssistantMessageId(null);
   }, [projectId]);
 
   const projectListQuery = useQuery<ProjectSummary[]>({
@@ -183,7 +186,13 @@ export function useProject() {
     enabled: !!activeOperationId,
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      if (!status || status === "running" || status === "cancel_requested") return 1000;
+      if (!status || status === "running" || status === "cancel_requested") {
+        const pollCount = query.state.dataUpdateCount;
+        if (pollCount < 2) return 500;
+        if (pollCount < 6) return 1000;
+        if (pollCount < 16) return 2000;
+        return 4000;
+      }
       return false;
     },
   });
@@ -191,6 +200,17 @@ export function useProject() {
   const activeOperation = operationQuery.data ?? null;
   const operationRunning =
     activeOperation?.status === "running" || activeOperation?.status === "cancel_requested";
+
+  const stripPendingMessages = useCallback(
+    (messagesToFilter: Message[]) => {
+      const pendingIds = new Set(
+        [activePromptMessageId, pendingAssistantMessageId].filter(Boolean) as string[],
+      );
+      if (pendingIds.size === 0) return messagesToFilter;
+      return messagesToFilter.filter((message) => !pendingIds.has(message.id));
+    },
+    [activePromptMessageId, pendingAssistantMessageId],
+  );
 
   useEffect(() => {
     if (!activeOperation || operationRunning) return;
@@ -214,14 +234,28 @@ export function useProject() {
       if (completedOperation.status === "completed") {
         if (completedOperation.type === "chat" && completedOperation.operation) {
           setLastChatOperation({ ...completedOperation.operation, at: nowIso() });
-          setLocalMessages((prev) =>
-            activePromptMessageId ? prev.filter((message) => message.id !== activePromptMessageId) : prev,
-          );
+          setLocalMessages((prev) => stripPendingMessages(prev));
           setEditingMessage(null);
         } else if (completedOperation.type === "generate" && completedOperation.stage && isStageId(completedOperation.stage)) {
           setLocalMessages((prev) => [
             ...prev,
             createLocalMessage("assistant", summarizeIssues(completedOperation.stage, completedOperation.issues)),
+          ]);
+        } else if (completedOperation.type === "fix" && completedOperation.stage && isStageId(completedOperation.stage)) {
+          setLocalMessages((prev) => [
+            ...prev,
+            createLocalMessage(
+              "assistant",
+              `${STAGE_LABELS[completedOperation.stage]} re-reviewed. ${completedOperation.issues.length} issue${completedOperation.issues.length === 1 ? "" : "s"} remain.`,
+            ),
+          ]);
+        } else if (completedOperation.type === "save_stage" && completedOperation.stage && isStageId(completedOperation.stage)) {
+          setLocalMessages((prev) => [
+            ...prev,
+            createLocalMessage(
+              "system",
+              `${STAGE_LABELS[completedOperation.stage]} saved. Review and cascade have been refreshed.`,
+            ),
           ]);
         } else if (completedOperation.type === "implement") {
           setLocalMessages((prev) => [
@@ -242,8 +276,7 @@ export function useProject() {
         setActivityLabel("Ready");
       } else if (completedOperation.status === "cancelled") {
         setLocalMessages((prev) => {
-          const withoutPending =
-            activePromptMessageId ? prev.filter((message) => message.id !== activePromptMessageId) : prev;
+          const withoutPending = stripPendingMessages(prev);
           return [
             ...withoutPending,
             createLocalMessage("system", `${completedOperation.statusMessage || "Operation cancelled"}.`),
@@ -252,8 +285,7 @@ export function useProject() {
         setActivityLabel("Cancelled");
       } else if (completedOperation.status === "failed") {
         setLocalMessages((prev) => {
-          const withoutPending =
-            activePromptMessageId ? prev.filter((message) => message.id !== activePromptMessageId) : prev;
+          const withoutPending = stripPendingMessages(prev);
           return [
             ...withoutPending,
             createLocalMessage(
@@ -266,10 +298,11 @@ export function useProject() {
       }
 
       setActivePromptMessageId(null);
+      setPendingAssistantMessageId(null);
     };
 
     void finish();
-  }, [activeOperation, activePromptMessageId, operationRunning, setCachedProject]);
+  }, [activeOperation, operationRunning, setCachedProject, stripPendingMessages]);
 
   useEffect(() => {
     if (operationRunning && activeOperation?.statusMessage) {
@@ -308,6 +341,26 @@ export function useProject() {
     },
   });
 
+  const removeAttachmentMutation = useMutation({
+    mutationFn: async (attachmentId: string) => {
+      const activeProjectId = await ensureProject();
+      setActivityLabel("Removing file");
+      const updated = await apiDeleteProjectAttachment(activeProjectId, attachmentId);
+      setCachedProject(updated);
+      return updated;
+    },
+    onSuccess: () => {
+      setActivityLabel("Ready");
+    },
+    onError: (err) => {
+      setActivityLabel("Error");
+      setLocalMessages((prev) => [
+        ...prev,
+        createLocalMessage("system", `Attachment removal failed: ${(err as Error).message}`),
+      ]);
+    },
+  });
+
   const approveStageMutation = useMutation({
     mutationFn: async (stage: StageId) => {
       if (!projectId) throw new Error("Select a project first.");
@@ -340,20 +393,13 @@ export function useProject() {
       if (!projectId) throw new Error("Select a project first.");
       setActivityLabel(`Saving ${STAGE_LABELS[stage]} edits`);
       setActiveStageAction(stage);
-      const updated = await apiUpdateStage(projectId, stage, data as Record<string, unknown>, false);
-      setCachedProject(updated);
-      await apiReviewStage(projectId, stage);
-      const cascaded = await apiCascadeStage(projectId, stage);
-      setCachedProject(cascaded.project);
-      return { stage, project: cascaded.project };
-    },
-    onSuccess: ({ stage }) => {
-      setLocalMessages((prev) => [
-        ...prev,
-        createLocalMessage("system", `${STAGE_LABELS[stage]} manually edited, reviewed, and cascaded.`),
-      ]);
-      setActivityLabel("Ready");
-      setActiveStageAction(null);
+      const operation = await apiStartSaveStageOperation(
+        projectId,
+        stage,
+        data as Record<string, unknown>,
+      );
+      setActiveOperationId(operation.id);
+      return { stage, operationId: operation.id };
     },
     onError: (err) => {
       setActivityLabel("Error");
@@ -369,6 +415,13 @@ export function useProject() {
     mutationFn: async (format: "markdown" | "json") => {
       if (!projectId) throw new Error("Select a project first.");
       return apiExportImplement(projectId, format);
+    },
+  });
+
+  const stageExportMutation = useMutation({
+    mutationFn: async ({ stage }: { stage: StageId }) => {
+      if (!projectId) throw new Error("Select a project first.");
+      return apiExportStage(projectId, stage);
     },
   });
 
@@ -390,9 +443,13 @@ export function useProject() {
       const pendingMessage = createLocalMessage("user", trimmed, {
         editedFromId: options?.editedFromId,
       });
+      const pendingAssistant = createLocalMessage("assistant", "Cherry is thinking...", {
+        pending: true,
+      });
 
-      setLocalMessages((prev) => [...prev, pendingMessage]);
+      setLocalMessages((prev) => [...prev, pendingMessage, pendingAssistant]);
       setActivePromptMessageId(pendingMessage.id);
+      setPendingAssistantMessageId(pendingAssistant.id);
       setActivityLabel(
         activeProject?.currentStage === "idea"
           ? "Generating vision from your idea"
@@ -457,11 +514,14 @@ export function useProject() {
   }, [activeOperationId, queryClient]);
 
   const fixIssue = useCallback(
-    (stage: StageId, issue: ReviewIssue) => {
-      const prompt = `Please fix this ${STAGE_LABELS[stage]} issue: ${issue.message}`;
-      void startTrackedChat(prompt, { stage });
+    async (stage: StageId, issue: ReviewIssue) => {
+      if (!projectId || operationRunning) return;
+      setActivityLabel(`Fixing ${STAGE_LABELS[stage]}`);
+      setActiveStageAction(stage);
+      const operation = await apiStartFixIssueOperation(projectId, stage, issue);
+      setActiveOperationId(operation.id);
     },
-    [startTrackedChat],
+    [operationRunning, projectId],
   );
 
   const startEditingMessage = useCallback((message: Message) => {
@@ -481,6 +541,13 @@ export function useProject() {
       });
     },
     [editingMessage?.id, startTrackedChat],
+  );
+
+  const answerGuidedQuestion = useCallback(
+    (answer: string) => {
+      void startTrackedChat(answer);
+    },
+    [startTrackedChat],
   );
 
   const stages: StageMeta[] = useMemo(
@@ -541,6 +608,7 @@ export function useProject() {
     lastChatOperation,
     activeOperation,
     activePromptMessageId,
+    pendingAssistantMessageId,
     messages,
     attachments: project?.attachments ?? [],
     stages,
@@ -558,11 +626,14 @@ export function useProject() {
     sendFix: fixIssue,
     stopActiveOperation: cancelActiveOperation,
     uploadFiles: (files: File[]) => uploadMutation.mutate(files),
+    removeAttachment: (attachmentId: string) => removeAttachmentMutation.mutate(attachmentId),
     generateStage: (stage: StageId) => void generateStage(stage),
     approveStage: (stage: StageId) => approveStageMutation.mutate(stage),
     saveStageData: (stage: StageId, data: EditableStageData) =>
       manualEditMutation.mutateAsync({ stage, data }),
     generateImplement: () => void generateImplement(),
     exportImplement: (format: "markdown" | "json") => exportMutation.mutateAsync(format),
+    exportStage: async (stage: StageId) => stageExportMutation.mutateAsync({ stage }),
+    answerGuidedQuestion,
   };
 }

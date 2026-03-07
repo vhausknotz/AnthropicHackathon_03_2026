@@ -8,12 +8,39 @@
   box-sizing: border-box;
 }
 
+:root {
+  color-scheme: dark;
+  --background: 222.2 47.4% 8.8%;
+  --foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --border: 217.2 32.6% 22.5%;
+  --primary: 262 83% 68%;
+  --primary-foreground: 210 40% 98%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+}
+
+.light {
+  color-scheme: light;
+  --background: 210 40% 98%;
+  --foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --border: 214.3 31.8% 91.4%;
+  --primary: 222.2 47.4% 11.2%;
+  --primary-foreground: 210 40% 98%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+}
+
+html,
 body {
   margin: 0;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
     "Segoe UI", sans-serif;
-  background-color: hsl(210 40% 98%);
-  color: hsl(222.2 47.4% 11.2%);
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
 }
 
 #root {

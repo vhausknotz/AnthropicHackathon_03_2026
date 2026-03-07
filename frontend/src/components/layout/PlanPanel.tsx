@@ -1,12 +1,20 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Copy, FileJson, MessageSquare, Save } from "lucide-react";
+import { Copy, Download, MessageSquare, Save } from "lucide-react";
 import { ScrollArea } from "../ui/scroll-area";
 import { PlanSectionCard, TracesToBadges } from "../plan/PlanSectionCard";
 import { EmptyState } from "../common/EmptyState";
+import { MermaidDiagram } from "../common/MermaidDiagram";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
-import { mapBackendStatus, type EditableStageData, type ChatOperation, type Project, type ReviewIssue, type StageId } from "../../types/project";
+import {
+  mapBackendStatus,
+  type EditableStageData,
+  type ChatOperation,
+  type Project,
+  type ReviewIssue,
+  type StageId,
+} from "../../types/project";
 
 interface PlanPanelProps {
   project: Project | undefined;
@@ -15,6 +23,7 @@ interface PlanPanelProps {
   isSaving?: boolean;
   onFixIssue: (stage: StageId, issue: ReviewIssue) => void;
   onSaveStage: (stage: StageId, data: EditableStageData) => Promise<unknown>;
+  onExportStage: (stage: StageId) => Promise<string>;
 }
 
 export function PlanPanel({
@@ -24,6 +33,7 @@ export function PlanPanel({
   isSaving,
   onFixIssue,
   onSaveStage,
+  onExportStage,
 }: PlanPanelProps) {
   const [editingStage, setEditingStage] = useState<StageId | null>(null);
   const [editorValue, setEditorValue] = useState("");
@@ -80,18 +90,28 @@ export function PlanPanel({
     await navigator.clipboard.writeText(JSON.stringify(editableStageData[stage], null, 2));
   };
 
+  const exportStage = async (stage: StageId) => {
+    const markdown = await onExportStage(stage);
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safeName = (project?.name || "project").replace(/[^a-z0-9_-]+/gi, "-").toLowerCase();
+    link.href = url;
+    link.download = `${safeName}-${stage}.md`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
-    <div className="flex min-h-0 h-full flex-1 flex-col border-l border-border bg-slate-50/80">
+    <div className="flex h-full min-h-0 flex-1 flex-col border-l border-border bg-muted/20">
       <header className="flex items-center justify-between border-b border-border px-5 py-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Project plan
           </p>
-          <p className="text-sm text-slate-900">
-            {project?.name || "Live SDLC artifacts"}
-          </p>
+          <p className="text-sm text-foreground">{project?.name || "Live SDLC artifacts"}</p>
         </div>
-        <div className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700">
+        <div className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
           <MessageSquare className="h-3 w-3" />
           Refine in chat
         </div>
@@ -108,20 +128,12 @@ export function PlanPanel({
             actions={
               <StageActions
                 onCopy={() => void copyStage("vision")}
-                onManualEdit={() => beginManualEdit("vision")}
+                onDownload={() => void exportStage("vision")}
               />
             }
             onFixIssue={(issue) => onFixIssue("vision", issue)}
           >
-            <StageBody
-              isEditing={editingStage === "vision"}
-              editorValue={editorValue}
-              editorError={editorError}
-              isSaving={isSaving}
-              onEditorChange={setEditorValue}
-              onCancel={() => setEditingStage(null)}
-              onSave={() => void saveManualEdit()}
-            >
+            <StageBody>
               {project && project.vision.goals.length > 0 ? (
                 <VisionContent project={project} />
               ) : (
@@ -130,6 +142,17 @@ export function PlanPanel({
                   description="Describe your idea in the chat to get started."
                 />
               )}
+              <InlineEditorHint
+                isEditing={editingStage === "vision"}
+                value={editorValue}
+                stage="vision"
+                error={editorError}
+                isSaving={isSaving}
+                onBeginEdit={() => beginManualEdit("vision")}
+                onChange={setEditorValue}
+                onCancel={() => setEditingStage(null)}
+                onSave={() => void saveManualEdit()}
+              />
             </StageBody>
           </PlanSectionCard>
 
@@ -145,20 +168,12 @@ export function PlanPanel({
             actions={
               <StageActions
                 onCopy={() => void copyStage("requirements")}
-                onManualEdit={() => beginManualEdit("requirements")}
+                onDownload={() => void exportStage("requirements")}
               />
             }
             onFixIssue={(issue) => onFixIssue("requirements", issue)}
           >
-            <StageBody
-              isEditing={editingStage === "requirements"}
-              editorValue={editorValue}
-              editorError={editorError}
-              isSaving={isSaving}
-              onEditorChange={setEditorValue}
-              onCancel={() => setEditingStage(null)}
-              onSave={() => void saveManualEdit()}
-            >
+            <StageBody>
               {project &&
               (project.requirements.functional.length > 0 ||
                 project.requirements.nonFunctional.length > 0) ? (
@@ -169,6 +184,17 @@ export function PlanPanel({
                   description="Approve the vision, then generate requirements."
                 />
               )}
+              <InlineEditorHint
+                isEditing={editingStage === "requirements"}
+                value={editorValue}
+                stage="requirements"
+                error={editorError}
+                isSaving={isSaving}
+                onBeginEdit={() => beginManualEdit("requirements")}
+                onChange={setEditorValue}
+                onCancel={() => setEditingStage(null)}
+                onSave={() => void saveManualEdit()}
+              />
             </StageBody>
           </PlanSectionCard>
 
@@ -177,27 +203,16 @@ export function PlanPanel({
             status={project ? mapBackendStatus(project.architecture.status) : "pending"}
             reviewIssues={project?.architecture.reviewIssues}
             isActive={currentStage === "architecture"}
-            subtitle={
-              operationHint("architecture") ??
-              `Components: ${project?.architecture.components.length ?? 0}`
-            }
+            subtitle={operationHint("architecture") ?? `Components: ${project?.architecture.components.length ?? 0}`}
             actions={
               <StageActions
                 onCopy={() => void copyStage("architecture")}
-                onManualEdit={() => beginManualEdit("architecture")}
+                onDownload={() => void exportStage("architecture")}
               />
             }
             onFixIssue={(issue) => onFixIssue("architecture", issue)}
           >
-            <StageBody
-              isEditing={editingStage === "architecture"}
-              editorValue={editorValue}
-              editorError={editorError}
-              isSaving={isSaving}
-              onEditorChange={setEditorValue}
-              onCancel={() => setEditingStage(null)}
-              onSave={() => void saveManualEdit()}
-            >
+            <StageBody>
               {project && project.architecture.components.length > 0 ? (
                 <ArchitectureContent project={project} />
               ) : (
@@ -206,6 +221,17 @@ export function PlanPanel({
                   description="Approve requirements, then generate the architecture."
                 />
               )}
+              <InlineEditorHint
+                isEditing={editingStage === "architecture"}
+                value={editorValue}
+                stage="architecture"
+                error={editorError}
+                isSaving={isSaving}
+                onBeginEdit={() => beginManualEdit("architecture")}
+                onChange={setEditorValue}
+                onCancel={() => setEditingStage(null)}
+                onSave={() => void saveManualEdit()}
+              />
             </StageBody>
           </PlanSectionCard>
 
@@ -218,20 +244,12 @@ export function PlanPanel({
             actions={
               <StageActions
                 onCopy={() => void copyStage("backlog")}
-                onManualEdit={() => beginManualEdit("backlog")}
+                onDownload={() => void exportStage("backlog")}
               />
             }
             onFixIssue={(issue) => onFixIssue("backlog", issue)}
           >
-            <StageBody
-              isEditing={editingStage === "backlog"}
-              editorValue={editorValue}
-              editorError={editorError}
-              isSaving={isSaving}
-              onEditorChange={setEditorValue}
-              onCancel={() => setEditingStage(null)}
-              onSave={() => void saveManualEdit()}
-            >
+            <StageBody>
               {project && project.backlog.items.length > 0 ? (
                 <BacklogContent project={project} />
               ) : (
@@ -240,6 +258,17 @@ export function PlanPanel({
                   description="Approve architecture, then generate the backlog."
                 />
               )}
+              <InlineEditorHint
+                isEditing={editingStage === "backlog"}
+                value={editorValue}
+                stage="backlog"
+                error={editorError}
+                isSaving={isSaving}
+                onBeginEdit={() => beginManualEdit("backlog")}
+                onChange={setEditorValue}
+                onCancel={() => setEditingStage(null)}
+                onSave={() => void saveManualEdit()}
+              />
             </StageBody>
           </PlanSectionCard>
 
@@ -248,26 +277,16 @@ export function PlanPanel({
             status={project ? mapBackendStatus(project.tests.status) : "pending"}
             reviewIssues={project?.tests.reviewIssues}
             isActive={currentStage === "tests"}
-            subtitle={
-              operationHint("tests") ?? `Tests: ${project?.tests.definitions.length ?? 0}`
-            }
+            subtitle={operationHint("tests") ?? `Tests: ${project?.tests.definitions.length ?? 0}`}
             actions={
               <StageActions
                 onCopy={() => void copyStage("tests")}
-                onManualEdit={() => beginManualEdit("tests")}
+                onDownload={() => void exportStage("tests")}
               />
             }
             onFixIssue={(issue) => onFixIssue("tests", issue)}
           >
-            <StageBody
-              isEditing={editingStage === "tests"}
-              editorValue={editorValue}
-              editorError={editorError}
-              isSaving={isSaving}
-              onEditorChange={setEditorValue}
-              onCancel={() => setEditingStage(null)}
-              onSave={() => void saveManualEdit()}
-            >
+            <StageBody>
               {project && project.tests.definitions.length > 0 ? (
                 <TestsContent project={project} />
               ) : (
@@ -276,6 +295,17 @@ export function PlanPanel({
                   description="Approve the backlog, then generate test definitions."
                 />
               )}
+              <InlineEditorHint
+                isEditing={editingStage === "tests"}
+                value={editorValue}
+                stage="tests"
+                error={editorError}
+                isSaving={isSaving}
+                onBeginEdit={() => beginManualEdit("tests")}
+                onChange={setEditorValue}
+                onCancel={() => setEditingStage(null)}
+                onSave={() => void saveManualEdit()}
+              />
             </StageBody>
           </PlanSectionCard>
 
@@ -296,7 +326,7 @@ export function PlanPanel({
                 </Button>
               }
             >
-              <div className="whitespace-pre-wrap rounded bg-slate-100 p-2 font-mono text-[10px] leading-relaxed">
+              <div className="whitespace-pre-wrap rounded bg-muted p-2 font-mono text-[10px] leading-relaxed">
                 {project.implement.prompt}
               </div>
             </PlanSectionCard>
@@ -309,93 +339,85 @@ export function PlanPanel({
 
 function StageActions({
   onCopy,
-  onManualEdit,
+  onDownload,
 }: {
   onCopy: () => void;
-  onManualEdit: () => void;
+  onDownload: () => void;
 }) {
   return (
     <>
       <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onCopy} title="Copy JSON">
         <Copy className="h-3.5 w-3.5" />
       </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        className="h-7 gap-1 px-2 text-[11px]"
-        onClick={onManualEdit}
-      >
-        <FileJson className="h-3.5 w-3.5" />
-        Manual edit
+      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onDownload} title="Download markdown">
+        <Download className="h-3.5 w-3.5" />
       </Button>
     </>
   );
 }
 
-function StageBody({
+function StageBody({ children }: { children: ReactNode }) {
+  return <div className="space-y-3">{children}</div>;
+}
+
+function InlineEditorHint({
+  stage,
   isEditing,
-  editorValue,
-  editorError,
+  value,
+  error,
   isSaving,
-  onEditorChange,
+  onBeginEdit,
+  onChange,
   onCancel,
   onSave,
-  children,
 }: {
+  stage: StageId;
   isEditing: boolean;
-  editorValue: string;
-  editorError: string | null;
+  value: string;
+  error: string | null;
   isSaving?: boolean;
-  onEditorChange: (value: string) => void;
+  onBeginEdit: () => void;
+  onChange: (value: string) => void;
   onCancel: () => void;
   onSave: () => void;
-  children: ReactNode;
 }) {
   return (
-    <div className="space-y-3">
-      {children}
+    <div className="space-y-2 rounded-2xl border border-border bg-background/70 p-3">
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+        Inline manual edit
+      </div>
+      <div className="text-[11px] text-muted-foreground">
+        Click in the text box to edit the {stage} JSON directly, then save or cancel. Cherry re-reviews and cascades after save.
+      </div>
+      <Textarea
+        value={value}
+        readOnly={!isEditing}
+        rows={isEditing ? 16 : 6}
+        className={isEditing ? "font-mono text-[11px]" : "cursor-text font-mono text-[11px] opacity-80"}
+        onClick={() => {
+          if (!isEditing) onBeginEdit();
+        }}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {error ? (
+        <div className="rounded-lg border border-red-300/50 bg-red-500/10 px-2 py-1 text-[11px] text-red-700 dark:text-red-200">
+          Invalid JSON: {error}
+        </div>
+      ) : null}
       {isEditing ? (
-        <div className="space-y-2 rounded-2xl border border-indigo-200 bg-white p-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
-            Guarded manual edit
-          </div>
-          <div className="text-[11px] text-slate-500">
-            Update the JSON directly. Validation happens before save, then the stage is re-reviewed and downstream stages are cascaded.
-          </div>
-          <Textarea
-            value={editorValue}
-            onChange={(event) => onEditorChange(event.target.value)}
-            rows={16}
-            className="font-mono text-[11px]"
-          />
-          {editorError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] text-red-700">
-              Invalid JSON: {editorError}
-            </div>
-          ) : null}
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-[11px] text-slate-500">
-              Save will validate the JSON before the backend re-reviews this stage.
-            </div>
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="ghost" onClick={onCancel}>
-                Cancel
-              </Button>
-              <Button size="sm" onClick={onSave} disabled={isSaving}>
-                <Save className="mr-1 h-3.5 w-3.5" />
-                {isSaving ? "Saving..." : "Save"}
-              </Button>
-            </div>
-          </div>
+        <div className="flex items-center justify-end gap-2">
+          <Button size="sm" variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button size="sm" onClick={onSave} disabled={isSaving}>
+            <Save className="mr-1 h-3.5 w-3.5" />
+            {isSaving ? "Saving..." : "Save"}
+          </Button>
         </div>
       ) : null}
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Stage-specific sub-components
-// ---------------------------------------------------------------------------
 
 function VisionContent({ project }: { project: Project }) {
   const v = project.vision;
@@ -403,28 +425,28 @@ function VisionContent({ project }: { project: Project }) {
     <div className="space-y-2">
       {v.problemStatement && (
         <div>
-          <span className="font-semibold text-slate-900">Problem: </span>
+          <span className="font-semibold text-foreground">Problem: </span>
           {v.problemStatement}
         </div>
       )}
       {v.targetUsers.length > 0 && (
         <div>
-          <span className="font-semibold text-slate-900">Users: </span>
+          <span className="font-semibold text-foreground">Users: </span>
           {v.targetUsers.join(", ")}
         </div>
       )}
       {v.valueProposition && (
         <div>
-          <span className="font-semibold text-slate-900">Value: </span>
+          <span className="font-semibold text-foreground">Value: </span>
           {v.valueProposition}
         </div>
       )}
       {v.goals.length > 0 && (
         <div className="mt-1 space-y-1">
-          <span className="font-semibold text-slate-900">Goals:</span>
+          <span className="font-semibold text-foreground">Goals:</span>
           {v.goals.map((g) => (
             <div key={g.id} className="flex gap-2 pl-2">
-              <Badge variant="outline" className="shrink-0 text-[10px] px-1 py-0">
+              <Badge variant="outline" className="shrink-0 px-1 py-0 text-[10px]">
                 {g.id}
               </Badge>
               <span>{g.description}</span>
@@ -442,17 +464,17 @@ function RequirementsContent({ project }: { project: Project }) {
     <div className="space-y-3">
       {r.functional.length > 0 && (
         <div className="space-y-1">
-          <span className="font-semibold text-slate-900">Functional</span>
+          <span className="font-semibold text-foreground">Functional</span>
           {r.functional.map((fr) => (
-            <div key={fr.id} className="flex flex-col gap-0.5 border-l-2 border-slate-200 pl-2 py-1">
+            <div key={fr.id} className="flex flex-col gap-0.5 border-l-2 border-border pl-2 py-1">
               <div className="flex items-center gap-1.5">
-                <Badge variant="outline" className="shrink-0 text-[10px] px-1 py-0">
+                <Badge variant="outline" className="shrink-0 px-1 py-0 text-[10px]">
                   {fr.id}
                 </Badge>
-                <span className="font-medium text-slate-900">{fr.title}</span>
-                <Badge className="text-[10px] px-1 py-0">{fr.priority}</Badge>
+                <span className="font-medium text-foreground">{fr.title}</span>
+                <Badge className="px-1 py-0 text-[10px]">{fr.priority}</Badge>
               </div>
-              <span className="text-slate-600">{fr.description}</span>
+              <span className="text-muted-foreground">{fr.description}</span>
               <TracesToBadges ids={fr.tracesTo} />
             </div>
           ))}
@@ -460,17 +482,17 @@ function RequirementsContent({ project }: { project: Project }) {
       )}
       {r.nonFunctional.length > 0 && (
         <div className="space-y-1">
-          <span className="font-semibold text-slate-900">Non-Functional</span>
+          <span className="font-semibold text-foreground">Non-Functional</span>
           {r.nonFunctional.map((nfr) => (
-            <div key={nfr.id} className="flex flex-col gap-0.5 border-l-2 border-slate-200 pl-2 py-1">
+            <div key={nfr.id} className="flex flex-col gap-0.5 border-l-2 border-border pl-2 py-1">
               <div className="flex items-center gap-1.5">
-                <Badge variant="outline" className="shrink-0 text-[10px] px-1 py-0">
+                <Badge variant="outline" className="shrink-0 px-1 py-0 text-[10px]">
                   {nfr.id}
                 </Badge>
-                <span className="font-medium text-slate-900">{nfr.title}</span>
-                <Badge className="text-[10px] px-1 py-0">{nfr.priority}</Badge>
+                <span className="font-medium text-foreground">{nfr.title}</span>
+                <Badge className="px-1 py-0 text-[10px]">{nfr.priority}</Badge>
               </div>
-              <span className="text-slate-600">{nfr.description}</span>
+              <span className="text-muted-foreground">{nfr.description}</span>
               <TracesToBadges ids={nfr.tracesTo} />
             </div>
           ))}
@@ -483,26 +505,24 @@ function RequirementsContent({ project }: { project: Project }) {
 function ArchitectureContent({ project }: { project: Project }) {
   const a = project.architecture;
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {a.components.map((comp) => (
-        <div key={comp.id} className="border-l-2 border-slate-200 pl-2 py-1 space-y-0.5">
+        <div key={comp.id} className="space-y-0.5 border-l-2 border-border pl-2 py-1">
           <div className="flex items-center gap-1.5">
-            <Badge variant="outline" className="shrink-0 text-[10px] px-1 py-0">
+            <Badge variant="outline" className="shrink-0 px-1 py-0 text-[10px]">
               {comp.id}
             </Badge>
-            <span className="font-medium text-slate-900">{comp.name}</span>
+            <span className="font-medium text-foreground">{comp.name}</span>
           </div>
-          {comp.techStack && (
-            <div className="text-slate-500">Tech: {comp.techStack}</div>
-          )}
-          <div className="text-slate-600">{comp.description}</div>
+          {comp.techStack && <div className="text-muted-foreground">Tech: {comp.techStack}</div>}
+          <div className="text-muted-foreground">{comp.description}</div>
           <TracesToBadges ids={comp.tracesTo} />
         </div>
       ))}
       {a.diagram && (
-        <div className="mt-2 rounded bg-slate-100 p-2">
-          <span className="font-semibold text-slate-900 text-[10px] uppercase">Diagram</span>
-          <pre className="mt-1 whitespace-pre-wrap font-mono text-[10px]">{a.diagram}</pre>
+        <div className="space-y-2">
+          <span className="text-[10px] font-semibold uppercase text-muted-foreground">Diagram</span>
+          <MermaidDiagram chart={a.diagram} />
         </div>
       )}
     </div>
@@ -513,17 +533,17 @@ function BacklogContent({ project }: { project: Project }) {
   return (
     <div className="space-y-2">
       {project.backlog.items.map((item) => (
-        <div key={item.id} className="border-l-2 border-slate-200 pl-2 py-1 space-y-0.5">
+        <div key={item.id} className="space-y-0.5 border-l-2 border-border pl-2 py-1">
           <div className="flex items-center gap-1.5">
-            <Badge variant="outline" className="shrink-0 text-[10px] px-1 py-0">
+            <Badge variant="outline" className="shrink-0 px-1 py-0 text-[10px]">
               {item.id}
             </Badge>
-            <span className="font-medium text-slate-900">{item.title}</span>
-            <span className="text-slate-400">{item.storyPoints} SP</span>
+            <span className="font-medium text-foreground">{item.title}</span>
+            <span className="text-muted-foreground">{item.storyPoints} SP</span>
           </div>
-          <div className="text-slate-600">{item.description}</div>
+          <div className="text-muted-foreground">{item.description}</div>
           {item.acceptanceCriteria.length > 0 && (
-            <ul className="list-disc pl-4 text-slate-500">
+            <ul className="list-disc pl-4 text-muted-foreground">
               {item.acceptanceCriteria.map((ac, i) => (
                 <li key={i}>{ac}</li>
               ))}
@@ -540,15 +560,15 @@ function TestsContent({ project }: { project: Project }) {
   return (
     <div className="space-y-2">
       {project.tests.definitions.map((td) => (
-        <div key={td.id} className="border-l-2 border-slate-200 pl-2 py-1 space-y-0.5">
+        <div key={td.id} className="space-y-0.5 border-l-2 border-border pl-2 py-1">
           <div className="flex items-center gap-1.5">
-            <Badge variant="outline" className="shrink-0 text-[10px] px-1 py-0">
+            <Badge variant="outline" className="shrink-0 px-1 py-0 text-[10px]">
               {td.id}
             </Badge>
-            <span className="font-medium text-slate-900">{td.title}</span>
-            <Badge className="text-[10px] px-1 py-0">{td.type}</Badge>
+            <span className="font-medium text-foreground">{td.title}</span>
+            <Badge className="px-1 py-0 text-[10px]">{td.type}</Badge>
           </div>
-          <div className="text-slate-600 italic">{td.scenario}</div>
+          <div className="italic text-muted-foreground">{td.scenario}</div>
           <TracesToBadges ids={td.tracesTo} />
         </div>
       ))}

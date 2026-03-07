@@ -10,6 +10,7 @@ interface MessageListProps {
   activePromptMessageId?: string | null;
   onEditMessage?: (message: Message) => void;
   onCopyMessage?: (message: Message) => void;
+  onAnswerQuestion?: (answer: string) => void;
   onStopMessage?: () => void;
 }
 
@@ -19,6 +20,7 @@ export function MessageList({
   activePromptMessageId,
   onEditMessage,
   onCopyMessage,
+  onAnswerQuestion,
   onStopMessage,
 }: MessageListProps) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -66,11 +68,14 @@ export function MessageList({
             <MessageBubble
               role={message.role}
               content={message.content}
+              questions={message.questions}
+              isPending={message.pending}
               isSuperseded={message.superseded}
               canEdit={message.role === "user"}
               canStop={message.id === activePromptMessageId}
               onEdit={message.role === "user" ? () => onEditMessage?.(message) : undefined}
               onCopy={() => onCopyMessage?.(message)}
+              onAnswerQuestion={onAnswerQuestion}
               onStop={message.id === activePromptMessageId ? onStopMessage : undefined}
             />
           </div>

@@ -15,6 +15,7 @@ from models import (
     ChatRefineResponse,
     ChatMessage,
     CreateProjectRequest,
+    FixIssueRequest,
     GenerateResponse,
     ImplementExportResponse,
     OperationRecord,
@@ -22,6 +23,7 @@ from models import (
     Project,
     ProjectAttachment,
     ProjectSummary,
+    SaveStageOperationRequest,
     StartOperationRequest,
     Stage,
     StageStatus,
@@ -128,6 +130,17 @@ async def upload_project_attachments(
 
     attachments = [await attachment_service.store_upload(project_id, upload) for upload in files]
     return project_service.add_attachments(project_id, attachments)
+
+
+@app.delete("/projects/{project_id}/attachments/{attachment_id}", response_model=Project)
+async def delete_project_attachment(project_id: str, attachment_id: str):
+    try:
+        project, removed = project_service.remove_attachment(project_id, attachment_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    attachment_service.delete_stored_file(removed.stored_path)
+    return project
 
 
 # ---------------------------------------------------------------------------
@@ -246,6 +259,7 @@ async def chat_refine(project_id: str, req: ChatRefineRequest):
         updated_project,
         "assistant",
         assistant_message,
+        questions=operation.questions,
         save=True,
     )
     return ChatRefineResponse(
@@ -283,6 +297,7 @@ async def start_chat_operation(project_id: str, req: StartOperationRequest):
                 updated_project,
                 "assistant",
                 assistant_message,
+                questions=operation.questions,
                 save=True,
             )
             operation.operation_id = record.id
@@ -303,6 +318,88 @@ async def start_chat_operation(project_id: str, req: StartOperationRequest):
         runner=runner,
     )
     return record
+
+
+@app.post("/projects/{project_id}/operations/fix/{stage}", response_model=OperationRecord)
+async def start_fix_issue_operation(project_id: str, stage: Stage, req: FixIssueRequest):
+    if stage not in GENERATABLE_STAGES:
+        raise HTTPException(status_code=400, detail=f"Cannot fix stage: {stage.value}")
+
+    try:
+        project_service.get_project(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    def runner(progress):
+        async def _run():
+            project = project_service.get_project(project_id)
+            updated_project, issues = await pipeline_service.run_fix_issue(
+                project,
+                stage,
+                req.issue,
+                progress=progress,
+            )
+            return {
+                "project": updated_project,
+                "issues": issues,
+                "statusMessage": f"{stage.value.capitalize()} issue fix completed",
+            }
+
+        return _run()
+
+    return operation_service.start(
+        project_id=project_id,
+        operation_type=OperationType.FIX,
+        stage=stage,
+        status_message=f"Fixing {stage.value}",
+        runner=runner,
+    )
+
+
+@app.post("/projects/{project_id}/operations/save/{stage}", response_model=OperationRecord)
+async def start_save_stage_operation(
+    project_id: str,
+    stage: Stage,
+    req: SaveStageOperationRequest,
+):
+    if stage not in GENERATABLE_STAGES:
+        raise HTTPException(status_code=400, detail=f"Cannot save stage: {stage.value}")
+
+    try:
+        project_service.get_project(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    def runner(progress):
+        async def _run():
+            updated_project, issues, cascaded_stages = await pipeline_service.run_manual_stage_update(
+                project_id,
+                stage,
+                req.data,
+                progress=progress,
+            )
+            return {
+                "project": updated_project,
+                "issues": issues,
+                "statusMessage": f"{stage.value.capitalize()} saved and cascaded",
+                "operation": {
+                    "stage": stage,
+                    "action": "refine",
+                    "reviewIssueCount": len(issues),
+                    "cascadedStages": cascaded_stages,
+                    "summary": f"Saved {stage.value} and re-reviewed downstream stages.",
+                },
+            }
+
+        return _run()
+
+    return operation_service.start(
+        project_id=project_id,
+        operation_type=OperationType.SAVE_STAGE,
+        stage=stage,
+        status_message=f"Saving {stage.value}",
+        runner=runner,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -456,6 +553,27 @@ async def export_implement(
         return JSONResponse(content=data)
 
     md = prompt_builder.build_markdown(project)
+    return PlainTextResponse(content=md, media_type="text/markdown")
+
+
+@app.get("/projects/{project_id}/export/{stage}")
+async def export_stage(
+    project_id: str,
+    stage: Stage,
+    format: str = Query(default="markdown", pattern="^(markdown)$"),
+):
+    if stage not in GENERATABLE_STAGES:
+        raise HTTPException(status_code=400, detail=f"Cannot export stage: {stage.value}")
+
+    try:
+        project = project_service.get_project(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    if format != "markdown":
+        raise HTTPException(status_code=400, detail="Only markdown export is supported")
+
+    md = prompt_builder.build_stage_markdown(project, stage)
     return PlainTextResponse(content=md, media_type="text/markdown")
 
 

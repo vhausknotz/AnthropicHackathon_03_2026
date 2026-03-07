@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Paperclip, SendHorizontal, Square, X } from "lucide-react";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
@@ -29,6 +30,8 @@ export function ChatInput({
   onUploadFiles,
   placeholder,
 }: ChatInputProps) {
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+
   const handleSend = () => {
     if (isSending) return;
     const trimmed = value.trim();
@@ -36,15 +39,37 @@ export function ChatInput({
     onSend(trimmed);
   };
 
+  const uploadDroppedFiles = (files: FileList | null) => {
+    const nextFiles = Array.from(files ?? []);
+    if (nextFiles.length > 0) onUploadFiles(nextFiles);
+  };
+
   return (
-    <div className="flex flex-col gap-2">
+    <div
+      className={`flex flex-col gap-2 rounded-2xl border p-3 transition ${isDraggingFiles ? "border-primary bg-primary/10" : "border-transparent"}`}
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (!isUploading) setIsDraggingFiles(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setIsDraggingFiles(false);
+        }
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setIsDraggingFiles(false);
+        if (isUploading) return;
+        uploadDroppedFiles(event.dataTransfer.files);
+      }}
+    >
       {editingLabel ? (
-        <div className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-700">
+        <div className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary/10 px-3 py-2 text-xs text-primary">
           <span className="truncate">{editingLabel}</span>
           <Button
             size="sm"
             variant="ghost"
-            className="h-6 px-2 text-indigo-700"
+            className="h-6 px-2 text-primary"
             onClick={onCancelEdit}
           >
             <X className="mr-1 h-3 w-3" />
@@ -65,6 +90,11 @@ export function ChatInput({
           }
         }}
       />
+      {isDraggingFiles ? (
+        <div className="rounded-xl border border-dashed border-primary/40 bg-primary/10 px-3 py-2 text-xs text-primary">
+          Drop files anywhere in this box to upload them.
+        </div>
+      ) : null}
       <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>Press Enter to send, Shift+Enter for a new line.</span>
         <div className="flex items-center gap-2">
@@ -89,8 +119,7 @@ export function ChatInput({
               className="hidden"
               disabled={isUploading}
               onChange={(event) => {
-                const files = Array.from(event.target.files ?? []);
-                if (files.length > 0) onUploadFiles(files);
+                uploadDroppedFiles(event.target.files);
                 event.target.value = "";
               }}
             />

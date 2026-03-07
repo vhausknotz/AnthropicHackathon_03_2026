@@ -5,6 +5,7 @@ import { ProgressRail } from "./ProgressRail";
 import { ChatPanel } from "../chat/ChatPanel";
 import { PlanPanel } from "./PlanPanel";
 import { Button } from "../ui/button";
+import { ThemeToggle } from "../theme/ThemeToggle";
 
 const PANEL_WIDTH_KEY = "sdlc_right_panel_width";
 const PANEL_COLLAPSED_KEY = "sdlc_right_panel_collapsed";
@@ -20,7 +21,9 @@ export function AppShell() {
     messages,
     attachments,
     sendMessage,
+    answerGuidedQuestion,
     uploadFiles,
+    removeAttachment,
     generateStage,
     approveStage,
     generateImplement,
@@ -44,6 +47,7 @@ export function AppShell() {
     sendFix,
     stopActiveOperation,
     saveStageData,
+    exportStage,
   } = useProject();
   const [rightPanelWidth, setRightPanelWidth] = useState<number>(() => {
     const raw = localStorage.getItem(PANEL_WIDTH_KEY);
@@ -91,9 +95,9 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-slate-50 text-slate-900">
+    <div className="flex h-dvh overflow-hidden bg-background text-foreground">
       <main className="relative flex min-h-0 flex-1 flex-row overflow-hidden">
-        <aside className="flex min-h-0 w-56 shrink-0 flex-col border-r border-border bg-white/80 px-4 py-6">
+        <aside className="flex min-h-0 w-56 shrink-0 flex-col border-r border-border bg-background/90 px-4 py-6 backdrop-blur">
           <div className="mb-5 flex items-start gap-2">
             <Button
               size="icon"
@@ -108,20 +112,21 @@ export function AppShell() {
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Project
               </div>
-              <div className="truncate text-sm font-medium text-slate-900">
+              <div className="truncate text-sm font-medium text-foreground">
                 {project?.name || "New Project"}
               </div>
             </div>
+            <ThemeToggle />
           </div>
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Workflow
           </div>
-          <div className="mb-3 text-sm font-medium text-slate-900">{selectedProjectStageLabel}</div>
-          <div className="mb-6 rounded-2xl border border-indigo-100 bg-indigo-50/80 px-3 py-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
+          <div className="mb-3 text-sm font-medium text-foreground">{selectedProjectStageLabel}</div>
+          <div className="mb-6 rounded-2xl border border-primary/20 bg-primary/10 px-3 py-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-primary">
               Active state
             </div>
-            <div className="mt-1 text-sm font-medium text-slate-900">{activityLabel}</div>
+            <div className="mt-1 text-sm font-medium text-foreground">{activityLabel}</div>
           </div>
           <ProgressRail
             stages={stages}
@@ -155,9 +160,11 @@ export function AppShell() {
             onCancelEdit={cancelEditingMessage}
             onEditMessage={startEditingMessage}
             onCopyMessage={(message) => void navigator.clipboard.writeText(message.content)}
+            onAnswerQuestion={answerGuidedQuestion}
             onStopOperation={stopActiveOperation}
             onSendMessage={sendMessage}
             onUploadFiles={uploadFiles}
+            onRemoveAttachment={removeAttachment}
             placeholder={
               !projectId || project?.currentStage === "idea"
                 ? "Describe your product idea, goals, or upload files to get started..."
@@ -170,7 +177,7 @@ export function AppShell() {
           <button
             type="button"
             aria-label="Resize plan panel"
-            className={`w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-indigo-200 ${resizing ? "bg-indigo-300" : ""}`}
+            className={`w-1 shrink-0 cursor-col-resize bg-transparent hover:bg-primary/20 ${resizing ? "bg-primary/30" : ""}`}
             onMouseDown={(event) => {
               resizeStartX.current = event.clientX;
               resizeStartWidth.current = rightPanelWidth;
@@ -180,14 +187,14 @@ export function AppShell() {
         )}
 
         <section
-          className="relative flex min-h-0 shrink-0 flex-col bg-slate-25 border-l border-border transition-[width] duration-150"
+          className="relative flex min-h-0 shrink-0 flex-col border-l border-border bg-background transition-[width] duration-150"
           style={panelWidthStyle}
         >
           <div className="absolute right-2 top-2 z-20">
             <Button
               size="icon"
               variant="outline"
-              className="h-7 w-7 bg-white/90"
+              className="h-7 w-7 bg-background/90"
               onClick={() => setRightCollapsed((prev) => !prev)}
               title={rightCollapsed ? "Expand plan panel" : "Collapse plan panel"}
             >
@@ -206,6 +213,7 @@ export function AppShell() {
               isSaving={isSavingStage}
               onFixIssue={sendFix}
               onSaveStage={saveStageData}
+              onExportStage={exportStage}
             />
           )}
         </section>
@@ -215,7 +223,7 @@ export function AppShell() {
             <Button
               size="icon"
               variant="outline"
-              className="h-7 w-7 bg-white/90"
+              className="h-7 w-7 bg-background/90"
               onClick={() => setRightCollapsed(false)}
               title="Expand plan panel"
             >
