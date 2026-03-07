@@ -9,7 +9,7 @@ import { ThemeToggle } from "../theme/ThemeToggle";
 
 const PANEL_WIDTH_KEY = "sdlc_right_panel_width";
 const PANEL_COLLAPSED_KEY = "sdlc_right_panel_collapsed";
-const MIN_PANEL_WIDTH = 300;
+const MIN_PANEL_WIDTH = 380;
 const MAX_PANEL_WIDTH = 620;
 
 export function AppShell() {
