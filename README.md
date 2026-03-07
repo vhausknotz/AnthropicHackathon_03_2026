@@ -13,7 +13,7 @@ The tool moves through a deterministic pipeline of stages, allowing human-in-the
 - **Human-in-the-Loop Refinement**: Users can accept, edit, or chat with the AI to refine generated stages before moving forward.
 - **Final Export**: Produces a unified Implementation Prompt for use with coding assistants.
 
-- <img width="551" height="380" alt="image" src="https://github.com/user-attachments/assets/f48ed5d8-b724-4a09-a59c-5eb7a5ce0161" />
+<img width="551" height="380" alt="image" src="https://github.com/user-attachments/assets/f48ed5d8-b724-4a09-a59c-5eb7a5ce0161" />
 
 ---
 
