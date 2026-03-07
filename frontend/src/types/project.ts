@@ -26,6 +26,12 @@ export type OperationStatus =
   | "cancel_requested"
   | "cancelled"
   | "failed";
+export type ImplementRunStatus =
+  | "idle"
+  | "running"
+  | "completed"
+  | "cancelled"
+  | "failed";
 
 export function mapBackendStatus(s: BackendStageStatus): StageStatus {
   if (s === "approved") return "approved";
@@ -197,6 +203,17 @@ export interface Implement {
   prompt: string;
   exportFormats: string[];
   generatedAt: string | null;
+  repoUrl: string;
+  repoOwner: string;
+  repoName: string;
+  defaultBranch: string;
+  lastCommitSha: string;
+  runStatus: ImplementRunStatus;
+  runStartedAt: string | null;
+  runFinishedAt: string | null;
+  workspacePath: string;
+  lastError: string;
+  logs: string;
 }
 
 // ---------------------------------------------------------------------------

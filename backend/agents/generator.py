@@ -39,6 +39,8 @@ STAGE_MODEL_MAP: dict[Stage, type] = {
 class GeneratorAgent(BaseAgent):
     """Produces structured content for each planning stage."""
 
+    STAGE_CONTEXT_LIMIT = 5000
+
     async def run(self, project: Project, **kwargs: Any) -> Any:
         stage = kwargs.get("stage")
         issues = kwargs.get("issues")
@@ -81,29 +83,44 @@ class GeneratorAgent(BaseAgent):
         sections: list[str] = []
 
         sections.append(f"PROJECT NAME: {project.name or 'Untitled'}")
-        sections.append(f"IDEA:\n{project.idea.description}")
+        sections.append(f"IDEA:\n{self._truncate_text(project.idea.description, 1500)}")
 
         if project.idea.documents:
-            sections.append(f"ATTACHED DOCUMENTS:\n" + "\n".join(project.idea.documents))
+            sections.append(
+                "ATTACHED DOCUMENTS:\n" + "\n\n".join(self._truncate_documents(project.idea.documents))
+            )
 
         if stage != Stage.VISION and project.vision.status == StageStatus.APPROVED:
             sections.append(
-                f"APPROVED VISION:\n{project.vision.model_dump_json(indent=2, by_alias=True)}"
+                "APPROVED VISION:\n"
+                + self._truncate_text(project.vision.model_dump_json(by_alias=True), self.STAGE_CONTEXT_LIMIT)
             )
 
         if stage not in (Stage.VISION, Stage.REQUIREMENTS) and project.requirements.status == StageStatus.APPROVED:
             sections.append(
-                f"APPROVED REQUIREMENTS:\n{project.requirements.model_dump_json(indent=2, by_alias=True)}"
+                "APPROVED REQUIREMENTS:\n"
+                + self._truncate_text(
+                    project.requirements.model_dump_json(by_alias=True),
+                    self.STAGE_CONTEXT_LIMIT,
+                )
             )
 
         if stage not in (Stage.VISION, Stage.REQUIREMENTS, Stage.ARCHITECTURE) and project.architecture.status == StageStatus.APPROVED:
             sections.append(
-                f"APPROVED ARCHITECTURE:\n{project.architecture.model_dump_json(indent=2, by_alias=True)}"
+                "APPROVED ARCHITECTURE:\n"
+                + self._truncate_text(
+                    project.architecture.model_dump_json(by_alias=True),
+                    self.STAGE_CONTEXT_LIMIT,
+                )
             )
 
         if stage == Stage.TESTS and project.backlog.status == StageStatus.APPROVED:
             sections.append(
-                f"APPROVED BACKLOG:\n{project.backlog.model_dump_json(indent=2, by_alias=True)}"
+                "APPROVED BACKLOG:\n"
+                + self._truncate_text(
+                    project.backlog.model_dump_json(by_alias=True),
+                    self.STAGE_CONTEXT_LIMIT,
+                )
             )
 
         # Include current stage's existing content if we're regenerating
@@ -111,7 +128,7 @@ class GeneratorAgent(BaseAgent):
         if hasattr(current, "status") and current.status != StageStatus.DRAFT:
             sections.append(
                 f"CURRENT {stage.value.upper()} (being regenerated):\n"
-                f"{current.model_dump_json(indent=2, by_alias=True)}"
+                f"{self._truncate_text(current.model_dump_json(by_alias=True), self.STAGE_CONTEXT_LIMIT)}"
             )
 
-        return "\n\n".join(sections)
+        return self._truncate_text("\n\n".join(sections), 22000)
