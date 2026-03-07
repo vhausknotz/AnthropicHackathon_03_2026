@@ -1,8 +1,9 @@
-import { Check, Play, Loader2 } from "lucide-react";
+import { Check, Play, Loader2, AlertTriangle } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
-import type { StageId, StageMeta } from "../../types/project";
+import type { OperationRecord, StageId, StageMeta } from "../../types/project";
+import { LoadingSpinner } from "../common/LoadingSpinner";
 
 interface ProgressRailProps {
   stages: StageMeta[];
@@ -10,6 +11,7 @@ interface ProgressRailProps {
   isGenerating?: boolean;
   activeStageAction?: StageId | null;
   activityLabel?: string;
+  activeOperation?: OperationRecord | null;
   hasProject?: boolean;
   onStageClick?: (stage: StageId) => void;
   onGenerate?: (stage: StageId) => void;
@@ -23,6 +25,7 @@ export function ProgressRail({
   isGenerating,
   activeStageAction,
   activityLabel,
+  activeOperation,
   hasProject,
   onStageClick,
   onGenerate,
@@ -34,6 +37,14 @@ export function ProgressRail({
   return (
     <div className="flex min-h-0 h-full flex-1 flex-col justify-between">
       <div className="relative min-h-0 flex flex-col gap-3 overflow-y-auto pr-1">
+        {activeOperation && (activeOperation.status === "running" || activeOperation.status === "cancel_requested") ? (
+          <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs text-indigo-700">
+            <div className="font-semibold uppercase tracking-wide">Working now</div>
+            <div className="mt-1 text-sm font-medium text-slate-900">
+              {activeOperation.statusMessage || activityLabel}
+            </div>
+          </div>
+        ) : null}
         <div className="absolute left-3 top-1 bottom-10 w-px bg-slate-200" />
         {stages.map((stage) => {
           const isActive = stage.id === currentStage;
@@ -118,6 +129,12 @@ export function ProgressRail({
                       Working
                     </span>
                   )}
+                  {!isWorking && stage.issueCount > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[10px] text-amber-700">
+                      <AlertTriangle className="h-2.5 w-2.5" />
+                      Has issues
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -126,9 +143,8 @@ export function ProgressRail({
       </div>
 
       {isGenerating && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground px-2 py-2">
-          <Loader2 className="h-3 w-3 animate-spin" />
-          {activityLabel ?? "Agents working..."}
+        <div className="px-2 py-2">
+          <LoadingSpinner label={activityLabel ?? "Agents working"} compact />
         </div>
       )}
 

@@ -1,14 +1,26 @@
 import { useEffect, useRef } from "react";
-import { Loader2, User, Bot } from "lucide-react";
+import { User, Bot } from "lucide-react";
 import type { Message } from "../../types/project";
 import { MessageBubble } from "./MessageBubble";
+import { LoadingSpinner } from "../common/LoadingSpinner";
 
 interface MessageListProps {
   messages: Message[];
   isLoading: boolean;
+  activePromptMessageId?: string | null;
+  onEditMessage?: (message: Message) => void;
+  onCopyMessage?: (message: Message) => void;
+  onStopMessage?: () => void;
 }
 
-export function MessageList({ messages, isLoading }: MessageListProps) {
+export function MessageList({
+  messages,
+  isLoading,
+  activePromptMessageId,
+  onEditMessage,
+  onCopyMessage,
+  onStopMessage,
+}: MessageListProps) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -18,8 +30,21 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
   if (isLoading && messages.length === 0) {
     return (
       <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        Loading project conversation...
+        <LoadingSpinner label="Loading project conversation" />
+      </div>
+    );
+  }
+
+  if (!isLoading && messages.length === 0) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <div className="max-w-md rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-5 py-6 text-center">
+          <div className="text-sm font-medium text-slate-900">Start planning</div>
+          <div className="mt-2 text-sm text-slate-500">
+            Create or select a project, upload any supporting files, then describe the product
+            you want to build.
+          </div>
+        </div>
       </div>
     );
   }
@@ -41,6 +66,12 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
             <MessageBubble
               role={message.role}
               content={message.content}
+              isSuperseded={message.superseded}
+              canEdit={message.role === "user"}
+              canStop={message.id === activePromptMessageId}
+              onEdit={message.role === "user" ? () => onEditMessage?.(message) : undefined}
+              onCopy={() => onCopyMessage?.(message)}
+              onStop={message.id === activePromptMessageId ? onStopMessage : undefined}
             />
           </div>
         );

@@ -9,23 +9,29 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import time
+import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 # Must set env vars BEFORE any app imports
 os.environ["ANTHROPIC_API_KEY"] = "test-key"
 os.environ["DATA_DIR"] = "./data/test_projects"
+os.environ["ATTACHMENTS_DIR"] = "./data/test_attachments"
 
 from fastapi.testclient import TestClient
 
-from main import app, project_service, pipeline_service
+from main import app, attachment_service, operation_service, project_service, pipeline_service
 
 TEST_DATA_DIR = Path("./data/test_projects")
 TEST_DATA_DIR.mkdir(parents=True, exist_ok=True)
+TEST_ATTACHMENTS_DIR = Path("./data/test_attachments")
+TEST_ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Point the live services at the test directory
 project_service.data_dir = TEST_DATA_DIR
 pipeline_service.project_service = project_service
+attachment_service.base_dir = TEST_ATTACHMENTS_DIR
 
 client = TestClient(app)
 
@@ -287,6 +293,76 @@ def test_list_projects():
     print(f"  Listed {len(projects)} projects")
 
 
+def test_chat_persistence_and_uploads():
+    r = client.post("/projects", json={"idea": "", "name": ""})
+    assert r.status_code == 200
+    project_id = r.json()["id"]
+
+    upload = client.post(
+        f"/projects/{project_id}/attachments",
+        files=[("files", ("context.md", b"# Context\nUse uploaded notes in planning.", "text/markdown"))],
+    )
+    assert upload.status_code == 200
+    uploaded = upload.json()
+    assert len(uploaded["attachments"]) == 1
+    assert len(uploaded["idea"]["documents"]) >= 1
+
+    with patch.object(
+        __import__("anthropic").AsyncAnthropic,
+        "messages",
+        create=True,
+    ) as mock_messages:
+        mock_messages.create = AsyncMock(side_effect=_mock_create_side_effect)
+        _setup_mock_sequence(MOCK_VISION, MOCK_REVIEW_CLEAN)
+
+        chat = client.post(
+            f"/projects/{project_id}/chat",
+            json={"message": "Build a planning assistant for product teams"},
+        )
+        assert chat.status_code == 200
+        data = chat.json()
+        assert data["project"]["currentStage"] == "vision"
+        assert len(data["project"]["conversation"]) == 2
+        assert data["project"]["conversation"][0]["role"] == "user"
+        assert data["project"]["conversation"][1]["role"] == "assistant"
+        assert len(data["project"]["vision"]["goals"]) == 3
+
+
+def test_operation_start_and_cancel():
+    r = client.post("/projects", json={"idea": "Cancelable operation", "name": "Cancel Test"})
+    assert r.status_code == 200
+    project_id = r.json()["id"]
+
+    async def slow_generate(project, stage, progress=None):
+        if progress:
+            progress("Generating vision")
+        await asyncio.sleep(0.5)
+        return project, []
+
+    with patch.object(
+        pipeline_service,
+        "run_generate_review_loop",
+        new=AsyncMock(side_effect=slow_generate),
+    ):
+        started = client.post(f"/projects/{project_id}/operations/generate/vision")
+        assert started.status_code == 200
+        operation_id = started.json()["id"]
+
+        cancelled = client.post(f"/operations/{operation_id}/cancel")
+        assert cancelled.status_code == 200
+
+        status = cancelled.json()["status"]
+        for _ in range(20):
+            if status == "cancelled":
+                break
+            time.sleep(0.05)
+            polled = client.get(f"/operations/{operation_id}")
+            assert polled.status_code == 200
+            status = polled.json()["status"]
+
+        assert status == "cancelled"
+
+
 def test_not_found():
     r = client.get("/projects/nonexistent-id")
     assert r.status_code == 404
@@ -300,6 +376,9 @@ if __name__ == "__main__":
     if TEST_DATA_DIR.exists():
         shutil.rmtree(TEST_DATA_DIR)
     TEST_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if TEST_ATTACHMENTS_DIR.exists():
+        shutil.rmtree(TEST_ATTACHMENTS_DIR)
+    TEST_ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
 
     print("Running integration tests...\n")
 
@@ -309,6 +388,8 @@ if __name__ == "__main__":
         ("Full pipeline (6 stages + traceability + export)", test_full_pipeline),
         ("Review with refinement", test_review_with_refinement),
         ("List projects", test_list_projects),
+        ("Chat persistence and uploads", test_chat_persistence_and_uploads),
+        ("Operation start and cancel", test_operation_start_and_cancel),
         ("Not found handling", test_not_found),
     ]
 
@@ -330,5 +411,7 @@ if __name__ == "__main__":
     # Cleanup
     if TEST_DATA_DIR.exists():
         shutil.rmtree(TEST_DATA_DIR)
+    if TEST_ATTACHMENTS_DIR.exists():
+        shutil.rmtree(TEST_ATTACHMENTS_DIR)
 
     exit(0 if failed == 0 else 1)

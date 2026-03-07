@@ -8,9 +8,17 @@ export type StageId =
   | "architecture"
   | "backlog"
   | "tests";
+export type ProjectStageId = "idea" | StageId | "implement";
 
 export type BackendStageStatus = "draft" | "in_review" | "approved";
 export type StageStatus = "pending" | "in_progress" | "approved";
+export type OperationType = "chat" | "generate" | "review" | "cascade" | "implement";
+export type OperationStatus =
+  | "running"
+  | "completed"
+  | "cancel_requested"
+  | "cancelled"
+  | "failed";
 
 export function mapBackendStatus(s: BackendStageStatus): StageStatus {
   if (s === "approved") return "approved";
@@ -21,7 +29,7 @@ export function mapBackendStatus(s: BackendStageStatus): StageStatus {
 export type MessageRole = "user" | "assistant" | "system";
 
 // ---------------------------------------------------------------------------
-// Chat (client-side only — backend has no messages concept)
+// Chat / attachments
 // ---------------------------------------------------------------------------
 
 export interface Message {
@@ -29,6 +37,19 @@ export interface Message {
   role: MessageRole;
   content: string;
   createdAt: string;
+  editedFromId?: string | null;
+  superseded?: boolean;
+}
+
+export interface ProjectAttachment {
+  id: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  storedPath: string;
+  extractedText: string;
+  promptContext: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -163,8 +184,12 @@ export interface Implement {
 export interface Project {
   id: string;
   name: string;
-  currentStage: string;
+  createdAt: string;
+  updatedAt: string;
+  currentStage: ProjectStageId;
   idea: Idea;
+  conversation: Message[];
+  attachments: ProjectAttachment[];
   vision: Vision;
   requirements: Requirements;
   architecture: Architecture;
@@ -180,6 +205,15 @@ export interface Project {
 export interface GenerateResponse {
   project: Project;
   issues: ReviewIssue[];
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  currentStage: ProjectStageId;
+  updatedAt: string;
+  lastMessagePreview: string;
+  attachmentCount: number;
 }
 
 export interface TraceabilityLink {
@@ -207,12 +241,46 @@ export interface StageMeta {
   issueSeverity?: ReviewIssue["severity"];
 }
 
-export type EditableStageData =
-  | Omit<Vision, "status" | "reviewIssues" | "createdAt" | "approvedAt">
-  | Omit<Requirements, "status" | "reviewIssues" | "createdAt" | "approvedAt">
-  | Omit<Architecture, "status" | "reviewIssues" | "createdAt" | "approvedAt">
-  | Omit<Backlog, "status" | "reviewIssues" | "createdAt" | "approvedAt">
-  | Omit<Tests, "status" | "reviewIssues" | "createdAt" | "approvedAt">;
+export interface ChatOperation {
+  stage: ProjectStageId;
+  action: "generate" | "refine" | "guide";
+  operationId?: string | null;
+  reviewIssueCount: number;
+  cascadedStages: StageId[];
+  summary: string;
+}
+
+export interface ChatRefineResponse {
+  assistantMessage: string;
+  project: Project;
+  operation: ChatOperation;
+}
+
+export interface OperationRecord {
+  id: string;
+  projectId: string;
+  type: OperationType;
+  status: OperationStatus;
+  stage: ProjectStageId | null;
+  createdAt: string;
+  updatedAt: string;
+  statusMessage: string;
+  errorMessage?: string | null;
+  assistantMessage?: string | null;
+  project?: Project | null;
+  issues: ReviewIssue[];
+  cascadeResults: Record<string, ReviewIssue[]>;
+  operation?: ChatOperation | null;
+}
+
+export type EditableStageData = Vision | Requirements | Architecture | Backlog | Tests;
+export type EditableStageMap = {
+  vision: Vision;
+  requirements: Requirements;
+  architecture: Architecture;
+  backlog: Backlog;
+  tests: Tests;
+};
 
 export const STAGE_ORDER: StageId[] = [
   "vision",
@@ -229,3 +297,9 @@ export const STAGE_LABELS: Record<StageId, string> = {
   backlog: "Backlog",
   tests: "Tests",
 };
+
+export function formatProjectStage(stage: ProjectStageId): string {
+  if (stage === "idea") return "Idea";
+  if (stage === "implement") return "Implement";
+  return STAGE_LABELS[stage];
+}

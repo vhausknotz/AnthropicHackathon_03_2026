@@ -1,7 +1,12 @@
 import type {
+  ChatRefineResponse,
   GenerateResponse,
+  OperationRecord,
   Project,
+  ProjectAttachment,
+  ProjectSummary,
   ReviewIssue,
+  ProjectStageId,
   StageId,
   TraceabilityMap,
 } from "../types/project";
@@ -20,9 +25,7 @@ async function json<T>(res: Response): Promise<T> {
 // Project CRUD
 // ---------------------------------------------------------------------------
 
-export async function listProjects(): Promise<
-  { id: string; name: string; currentStage: string }[]
-> {
+export async function listProjects(): Promise<ProjectSummary[]> {
   const res = await fetch(`${BASE}/projects`);
   return json(res);
 }
@@ -33,7 +36,7 @@ export async function fetchProject(projectId: string): Promise<Project> {
 }
 
 export async function createProject(
-  idea: string,
+  idea: string = "",
   name: string = "",
 ): Promise<Project> {
   const res = await fetch(`${BASE}/projects`, {
@@ -41,6 +44,26 @@ export async function createProject(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idea, name }),
   });
+  return json(res);
+}
+
+export async function uploadProjectAttachments(
+  projectId: string,
+  files: File[],
+): Promise<Project> {
+  const formData = new FormData();
+  files.forEach((file) => formData.append("files", file));
+  const res = await fetch(`${BASE}/projects/${projectId}/attachments`, {
+    method: "POST",
+    body: formData,
+  });
+  return json(res);
+}
+
+export async function fetchProjectAttachments(
+  projectId: string,
+): Promise<ProjectAttachment[]> {
+  const res = await fetch(`${BASE}/projects/${projectId}/attachments`);
   return json(res);
 }
 
@@ -64,6 +87,33 @@ export async function reviewStage(
 ): Promise<{ issues: ReviewIssue[] }> {
   const res = await fetch(`${BASE}/projects/${projectId}/review/${stage}`, {
     method: "POST",
+  });
+  return json(res);
+}
+
+export async function chatRefine(
+  projectId: string,
+  message: string,
+  stage?: ProjectStageId,
+): Promise<ChatRefineResponse> {
+  const res = await fetch(`${BASE}/projects/${projectId}/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, stage }),
+  });
+  return json(res);
+}
+
+export async function startChatOperation(
+  projectId: string,
+  message: string,
+  stage?: ProjectStageId,
+  editedFromId?: string | null,
+): Promise<OperationRecord> {
+  const res = await fetch(`${BASE}/projects/${projectId}/operations/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, stage, editedFromId }),
   });
   return json(res);
 }
@@ -93,6 +143,26 @@ export async function approveStage(
   return updateStage(projectId, stage, {}, true);
 }
 
+export async function startGenerateOperation(
+  projectId: string,
+  stage: StageId,
+): Promise<OperationRecord> {
+  const res = await fetch(`${BASE}/projects/${projectId}/operations/generate/${stage}`, {
+    method: "POST",
+  });
+  return json(res);
+}
+
+export async function startReviewOperation(
+  projectId: string,
+  stage: StageId,
+): Promise<OperationRecord> {
+  const res = await fetch(`${BASE}/projects/${projectId}/operations/review/${stage}`, {
+    method: "POST",
+  });
+  return json(res);
+}
+
 // ---------------------------------------------------------------------------
 // Cascade
 // ---------------------------------------------------------------------------
@@ -102,6 +172,16 @@ export async function cascadeStage(
   stage: StageId,
 ): Promise<{ project: Project; cascadeResults: Record<string, ReviewIssue[]> }> {
   const res = await fetch(`${BASE}/projects/${projectId}/cascade/${stage}`, {
+    method: "POST",
+  });
+  return json(res);
+}
+
+export async function startCascadeOperation(
+  projectId: string,
+  stage: StageId,
+): Promise<OperationRecord> {
+  const res = await fetch(`${BASE}/projects/${projectId}/operations/cascade/${stage}`, {
     method: "POST",
   });
   return json(res);
@@ -126,6 +206,27 @@ export async function generateImplement(
   projectId: string,
 ): Promise<Project> {
   const res = await fetch(`${BASE}/projects/${projectId}/implement`, {
+    method: "POST",
+  });
+  return json(res);
+}
+
+export async function startImplementOperation(
+  projectId: string,
+): Promise<OperationRecord> {
+  const res = await fetch(`${BASE}/projects/${projectId}/operations/implement`, {
+    method: "POST",
+  });
+  return json(res);
+}
+
+export async function fetchOperation(operationId: string): Promise<OperationRecord> {
+  const res = await fetch(`${BASE}/operations/${operationId}`);
+  return json(res);
+}
+
+export async function cancelOperation(operationId: string): Promise<OperationRecord> {
+  const res = await fetch(`${BASE}/operations/${operationId}/cancel`, {
     method: "POST",
   });
   return json(res);

@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -26,6 +26,22 @@ class StageStatus(str, Enum):
     DRAFT = "draft"
     IN_REVIEW = "in_review"
     APPROVED = "approved"
+
+
+class OperationType(str, Enum):
+    CHAT = "chat"
+    GENERATE = "generate"
+    REVIEW = "review"
+    CASCADE = "cascade"
+    IMPLEMENT = "implement"
+
+
+class OperationStatus(str, Enum):
+    RUNNING = "running"
+    COMPLETED = "completed"
+    CANCEL_REQUESTED = "cancel_requested"
+    CANCELLED = "cancelled"
+    FAILED = "failed"
 
 
 class ReviewIssueType(str, Enum):
@@ -137,6 +153,30 @@ class Idea(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class ChatMessage(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    role: Literal["user", "assistant", "system"]
+    content: str
+    created_at: str = Field(default_factory=lambda: _now(), alias="createdAt")
+    edited_from_id: str | None = Field(default=None, alias="editedFromId")
+    superseded: bool = False
+
+    model_config = {"populate_by_name": True}
+
+
+class ProjectAttachment(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    filename: str
+    mime_type: str = Field(default="application/octet-stream", alias="mimeType")
+    size_bytes: int = Field(default=0, alias="sizeBytes")
+    uploaded_at: str = Field(default_factory=lambda: _now(), alias="uploadedAt")
+    stored_path: str = Field(default="", alias="storedPath")
+    extracted_text: str = Field(default="", alias="extractedText")
+    prompt_context: str = Field(default="", alias="promptContext")
+
+    model_config = {"populate_by_name": True}
+
+
 class Vision(BaseModel):
     status: StageStatus = StageStatus.DRAFT
     problem_statement: str = Field(default="", alias="problemStatement")
@@ -213,8 +253,12 @@ class Implement(BaseModel):
 class Project(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str = ""
+    created_at: str = Field(default_factory=lambda: _now(), alias="createdAt")
+    updated_at: str = Field(default_factory=lambda: _now(), alias="updatedAt")
     current_stage: Stage = Field(default=Stage.IDEA, alias="currentStage")
     idea: Idea = Field(default_factory=Idea)
+    conversation: list[ChatMessage] = Field(default_factory=list)
+    attachments: list[ProjectAttachment] = Field(default_factory=list)
     vision: Vision = Field(default_factory=Vision)
     requirements: Requirements = Field(default_factory=Requirements)
     architecture: Architecture = Field(default_factory=Architecture)
@@ -236,9 +280,20 @@ class Project(BaseModel):
 # ---------------------------------------------------------------------------
 
 class CreateProjectRequest(BaseModel):
-    idea: str
+    idea: str = ""
     name: str = ""
     documents: list[str] = Field(default_factory=list)
+
+
+class ProjectSummary(BaseModel):
+    id: str
+    name: str
+    current_stage: Stage = Field(alias="currentStage")
+    updated_at: str = Field(alias="updatedAt")
+    last_message_preview: str = Field(default="", alias="lastMessagePreview")
+    attachment_count: int = Field(default=0, alias="attachmentCount")
+
+    model_config = {"populate_by_name": True}
 
 
 class UpdateStageRequest(BaseModel):
@@ -249,6 +304,54 @@ class UpdateStageRequest(BaseModel):
 class GenerateResponse(BaseModel):
     project: Project
     issues: list[ReviewIssue] = Field(default_factory=list)
+
+class ChatOperation(BaseModel):
+    stage: Stage
+    action: str  # refine | guide
+    operation_id: str | None = Field(default=None, alias="operationId")
+    review_issue_count: int = Field(default=0, alias="reviewIssueCount")
+    cascaded_stages: list[Stage] = Field(default_factory=list, alias="cascadedStages")
+    summary: str = ""
+
+    model_config = {"populate_by_name": True}
+
+class ChatRefineRequest(BaseModel):
+    message: str
+    stage: Stage | None = None
+
+class ChatRefineResponse(BaseModel):
+    assistant_message: str = Field(alias="assistantMessage")
+    project: Project
+    operation: ChatOperation
+
+    model_config = {"populate_by_name": True}
+
+
+class StartOperationRequest(BaseModel):
+    message: str = ""
+    stage: Stage | None = None
+    edited_from_id: str | None = Field(default=None, alias="editedFromId")
+
+    model_config = {"populate_by_name": True}
+
+
+class OperationRecord(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    project_id: str = Field(alias="projectId")
+    type: OperationType
+    status: OperationStatus = OperationStatus.RUNNING
+    stage: Stage | None = None
+    created_at: str = Field(default_factory=lambda: _now(), alias="createdAt")
+    updated_at: str = Field(default_factory=lambda: _now(), alias="updatedAt")
+    status_message: str = Field(default="", alias="statusMessage")
+    error_message: str | None = Field(default=None, alias="errorMessage")
+    assistant_message: str | None = Field(default=None, alias="assistantMessage")
+    project: Project | None = None
+    issues: list[ReviewIssue] = Field(default_factory=list)
+    cascade_results: dict[str, list[ReviewIssue]] = Field(default_factory=dict, alias="cascadeResults")
+    operation: ChatOperation | None = None
+
+    model_config = {"populate_by_name": True}
 
 
 class TraceabilityLink(BaseModel):

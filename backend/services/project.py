@@ -8,9 +8,12 @@ from config import DATA_DIR
 from models import (
     Architecture,
     Backlog,
+    ChatMessage,
     CreateProjectRequest,
     Idea,
     Project,
+    ProjectAttachment,
+    ProjectSummary,
     Requirements,
     Stage,
     StageStatus,
@@ -34,8 +37,9 @@ class ProjectService:
         return self.data_dir / f"{project_id}.json"
 
     def create_project(self, req: CreateProjectRequest) -> Project:
+        name = self._derive_project_name(req.name, req.idea)
         project = Project(
-            name=req.name or "Untitled Project",
+            name=name,
             idea=Idea(
                 description=req.idea,
                 documents=req.documents,
@@ -53,25 +57,33 @@ class ProjectService:
         return Project.model_validate(raw)
 
     def save_project(self, project: Project) -> None:
+        if hasattr(project, "updated_at"):
+            project.updated_at = _now()
         path = self._path(project.id)
         path.write_text(
             project.model_dump_json(indent=2, by_alias=True),
             encoding="utf-8",
         )
 
-    def list_projects(self) -> list[dict]:
-        projects = []
+    def list_projects(self) -> list[ProjectSummary]:
+        projects: list[ProjectSummary] = []
         for path in self.data_dir.glob("*.json"):
             try:
                 raw = json.loads(path.read_text(encoding="utf-8"))
-                projects.append({
-                    "id": raw.get("id"),
-                    "name": raw.get("name", "Untitled"),
-                    "currentStage": raw.get("currentStage", "idea"),
-                })
+                conversation = raw.get("conversation") or []
+                last_message = conversation[-1]["content"] if conversation else ""
+                summary = ProjectSummary(
+                    id=raw.get("id"),
+                    name=raw.get("name", "Untitled Project"),
+                    currentStage=raw.get("currentStage", "idea"),
+                    updatedAt=raw.get("updatedAt") or _now(),
+                    lastMessagePreview=self._truncate_preview(last_message),
+                    attachmentCount=len(raw.get("attachments") or []),
+                )
+                projects.append(summary)
             except Exception:
                 logger.warning("Skipping corrupt project file: %s", path)
-        return projects
+        return sorted(projects, key=lambda item: item.updated_at, reverse=True)
 
     def update_stage(
         self,
@@ -118,6 +130,40 @@ class ProjectService:
 
         project.set_stage_data(stage, stage_obj)
         self._advance_stage(project, stage)
+        self.save_project(project)
+        return project
+
+    def append_message(
+        self,
+        project: Project,
+        role: str,
+        content: str,
+        *,
+        edited_from_id: str | None = None,
+        save: bool = True,
+    ) -> Project:
+        if edited_from_id:
+            for message in project.conversation:
+                if message.id == edited_from_id:
+                    message.superseded = True
+                    break
+        project.conversation.append(
+            ChatMessage(role=role, content=content, editedFromId=edited_from_id)
+        )
+        if save:
+            self.save_project(project)
+        return project
+
+    def add_attachments(
+        self,
+        project_id: str,
+        attachments: list[ProjectAttachment],
+    ) -> Project:
+        project = self.get_project(project_id)
+        project.attachments.extend(attachments)
+        for attachment in attachments:
+            if attachment.prompt_context and attachment.prompt_context not in project.idea.documents:
+                project.idea.documents.append(attachment.prompt_context)
         self.save_project(project)
         return project
 
@@ -223,3 +269,19 @@ class ProjectService:
         idx = STAGE_ORDER.index(approved_stage)
         if project.current_stage == approved_stage and idx + 1 < len(STAGE_ORDER):
             project.current_stage = STAGE_ORDER[idx + 1]
+
+    @staticmethod
+    def _derive_project_name(name: str, idea: str) -> str:
+        if name.strip():
+            return name.strip()
+        if idea.strip():
+            words = idea.strip().split()
+            return " ".join(words[:6])[:60]
+        return "Untitled Project"
+
+    @staticmethod
+    def _truncate_preview(message: str, limit: int = 80) -> str:
+        cleaned = " ".join(message.split())
+        if len(cleaned) <= limit:
+            return cleaned
+        return cleaned[: limit - 3] + "..."

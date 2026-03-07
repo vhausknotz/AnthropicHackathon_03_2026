@@ -5,16 +5,24 @@ import sys
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from config import DATA_DIR
+from config import ATTACHMENTS_DIR, DATA_DIR
 from models import (
+    ChatRefineRequest,
+    ChatRefineResponse,
+    ChatMessage,
     CreateProjectRequest,
     GenerateResponse,
     ImplementExportResponse,
+    OperationRecord,
+    OperationType,
     Project,
+    ProjectAttachment,
+    ProjectSummary,
+    StartOperationRequest,
     Stage,
     StageStatus,
     TraceabilityMap,
@@ -22,6 +30,8 @@ from models import (
     _now,
 )
 from services.pipeline import PipelineService
+from services.attachments import AttachmentService
+from services.operations import OperationService
 from services.project import ProjectService
 from services.prompt_builder import PromptBuilder
 
@@ -36,6 +46,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+    ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
     logger.info("Data directory: %s", DATA_DIR.resolve())
     yield
 
@@ -58,6 +69,8 @@ app.add_middleware(
 project_service = ProjectService()
 pipeline_service = PipelineService(project_service)
 prompt_builder = PromptBuilder()
+attachment_service = AttachmentService()
+operation_service = OperationService()
 
 GENERATABLE_STAGES = {Stage.VISION, Stage.REQUIREMENTS, Stage.ARCHITECTURE, Stage.BACKLOG, Stage.TESTS}
 
@@ -72,7 +85,7 @@ async def create_project(req: CreateProjectRequest):
     return project
 
 
-@app.get("/projects", response_model=list[dict])
+@app.get("/projects", response_model=list[ProjectSummary])
 async def list_projects():
     return project_service.list_projects()
 
@@ -83,6 +96,38 @@ async def get_project(project_id: str):
         return project_service.get_project(project_id)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="Project not found")
+
+
+@app.get("/projects/{project_id}/messages", response_model=list[ChatMessage])
+async def get_project_messages(project_id: str):
+    try:
+        project = project_service.get_project(project_id)
+        return project.conversation
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+
+@app.get("/projects/{project_id}/attachments", response_model=list[ProjectAttachment])
+async def get_project_attachments(project_id: str):
+    try:
+        project = project_service.get_project(project_id)
+        return project.attachments
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+
+@app.post("/projects/{project_id}/attachments", response_model=Project)
+async def upload_project_attachments(
+    project_id: str,
+    files: list[UploadFile] = File(...),
+):
+    try:
+        project_service.get_project(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    attachments = [await attachment_service.store_upload(project_id, upload) for upload in files]
+    return project_service.add_attachments(project_id, attachments)
 
 
 # ---------------------------------------------------------------------------
@@ -103,6 +148,41 @@ async def generate_stage(project_id: str, stage: Stage):
     return GenerateResponse(project=project, issues=issues)
 
 
+@app.post("/projects/{project_id}/operations/generate/{stage}", response_model=OperationRecord)
+async def start_generate_operation(project_id: str, stage: Stage):
+    if stage not in GENERATABLE_STAGES:
+        raise HTTPException(status_code=400, detail=f"Cannot generate stage: {stage.value}")
+
+    try:
+        project_service.get_project(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    def runner(progress):
+        async def _run():
+            project = project_service.get_project(project_id)
+            updated_project, issues = await pipeline_service.run_generate_review_loop(
+                project,
+                stage,
+                progress=progress,
+            )
+            return {
+                "project": updated_project,
+                "issues": issues,
+                "statusMessage": f"{stage.value.capitalize()} generation completed",
+            }
+
+        return _run()
+
+    return operation_service.start(
+        project_id=project_id,
+        operation_type=OperationType.GENERATE,
+        stage=stage,
+        status_message=f"Generating {stage.value}",
+        runner=runner,
+    )
+
+
 @app.post("/projects/{project_id}/review/{stage}")
 async def review_stage(project_id: str, stage: Stage):
     if stage not in GENERATABLE_STAGES:
@@ -115,6 +195,114 @@ async def review_stage(project_id: str, stage: Stage):
 
     issues = await pipeline_service.run_review(project, stage)
     return {"issues": [i.model_dump(by_alias=True) for i in issues]}
+
+
+@app.post("/projects/{project_id}/operations/review/{stage}", response_model=OperationRecord)
+async def start_review_operation(project_id: str, stage: Stage):
+    if stage not in GENERATABLE_STAGES:
+        raise HTTPException(status_code=400, detail=f"Cannot review stage: {stage.value}")
+
+    try:
+        project_service.get_project(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    def runner(progress):
+        async def _run():
+            project = project_service.get_project(project_id)
+            issues = await pipeline_service.run_review(project, stage, progress=progress)
+            refreshed = project_service.get_project(project_id)
+            return {
+                "project": refreshed,
+                "issues": issues,
+                "statusMessage": f"{stage.value.capitalize()} review completed",
+            }
+
+        return _run()
+
+    return operation_service.start(
+        project_id=project_id,
+        operation_type=OperationType.REVIEW,
+        stage=stage,
+        status_message=f"Reviewing {stage.value}",
+        runner=runner,
+    )
+
+
+@app.post("/projects/{project_id}/chat", response_model=ChatRefineResponse)
+async def chat_refine(project_id: str, req: ChatRefineRequest):
+    try:
+        project = project_service.get_project(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    project_service.append_message(project, "user", req.message, save=True)
+    updated_project, assistant_message, operation = await pipeline_service.run_chat_refinement(
+        project=project,
+        message=req.message,
+        requested_stage=req.stage,
+    )
+    updated_project = project_service.append_message(
+        updated_project,
+        "assistant",
+        assistant_message,
+        save=True,
+    )
+    return ChatRefineResponse(
+        assistantMessage=assistant_message,
+        project=updated_project,
+        operation=operation,
+    )
+
+
+@app.post("/projects/{project_id}/operations/chat", response_model=OperationRecord)
+async def start_chat_operation(project_id: str, req: StartOperationRequest):
+    try:
+        project = project_service.get_project(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    saved_project = project_service.append_message(
+        project,
+        "user",
+        req.message,
+        edited_from_id=req.edited_from_id,
+        save=True,
+    )
+
+    def runner(progress):
+        async def _run():
+            latest_project = project_service.get_project(project_id)
+            updated_project, assistant_message, operation = await pipeline_service.run_chat_refinement(
+                project=latest_project,
+                message=req.message,
+                requested_stage=req.stage,
+                progress=progress,
+            )
+            updated_project = project_service.append_message(
+                updated_project,
+                "assistant",
+                assistant_message,
+                save=True,
+            )
+            operation.operation_id = record.id
+            return {
+                "project": updated_project,
+                "assistantMessage": assistant_message,
+                "operation": operation,
+                "statusMessage": operation.summary or "Chat refinement completed",
+            }
+
+        return _run()
+
+    record = operation_service.start(
+        project_id=saved_project.id,
+        operation_type=OperationType.CHAT,
+        stage=req.stage or saved_project.current_stage,
+        status_message="Preparing chat refinement",
+        runner=runner,
+    )
+    return record
 
 
 # ---------------------------------------------------------------------------
@@ -154,6 +342,38 @@ async def cascade_stage(project_id: str, stage: Stage):
     }
 
 
+@app.post("/projects/{project_id}/operations/cascade/{stage}", response_model=OperationRecord)
+async def start_cascade_operation(project_id: str, stage: Stage):
+    try:
+        project_service.get_project(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    def runner(progress):
+        async def _run():
+            project = project_service.get_project(project_id)
+            updated_project, stage_issues = await pipeline_service.run_cascade(
+                project,
+                stage,
+                progress=progress,
+            )
+            return {
+                "project": updated_project,
+                "cascadeResults": stage_issues,
+                "statusMessage": f"Cascade from {stage.value} completed",
+            }
+
+        return _run()
+
+    return operation_service.start(
+        project_id=project_id,
+        operation_type=OperationType.CASCADE,
+        stage=stage,
+        status_message=f"Planning cascade from {stage.value}",
+        runner=runner,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Traceability
 # ---------------------------------------------------------------------------
@@ -188,6 +408,39 @@ async def generate_implement(project_id: str):
     return project
 
 
+@app.post("/projects/{project_id}/operations/implement", response_model=OperationRecord)
+async def start_implement_operation(project_id: str):
+    try:
+        project_service.get_project(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    def runner(progress):
+        async def _run():
+            progress("Building implementation prompt")
+            project = project_service.get_project(project_id)
+            prompt_md = prompt_builder.generate_prompt(project)
+            project.implement.prompt = prompt_md
+            project.implement.status = StageStatus.APPROVED
+            project.implement.generated_at = _now()
+            project.current_stage = Stage.IMPLEMENT
+            project_service.save_project(project)
+            return {
+                "project": project,
+                "statusMessage": "Implementation prompt ready",
+            }
+
+        return _run()
+
+    return operation_service.start(
+        project_id=project_id,
+        operation_type=OperationType.IMPLEMENT,
+        stage=Stage.IMPLEMENT,
+        status_message="Building implementation prompt",
+        runner=runner,
+    )
+
+
 @app.get("/projects/{project_id}/implement/export")
 async def export_implement(
     project_id: str,
@@ -204,6 +457,22 @@ async def export_implement(
 
     md = prompt_builder.build_markdown(project)
     return PlainTextResponse(content=md, media_type="text/markdown")
+
+
+@app.get("/operations/{operation_id}", response_model=OperationRecord)
+async def get_operation(operation_id: str):
+    try:
+        return operation_service.get(operation_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Operation not found")
+
+
+@app.post("/operations/{operation_id}/cancel", response_model=OperationRecord)
+async def cancel_operation(operation_id: str):
+    try:
+        return operation_service.cancel(operation_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Operation not found")
 
 
 # ---------------------------------------------------------------------------

@@ -35,7 +35,7 @@ class BaseAgent(ABC):
         user_message: str,
         *,
         max_tokens: int = 8192,
-    ) -> dict[str, Any]:
+    ) -> Any:
         """Call Claude and parse the JSON response. Retries once on parse failure."""
         for attempt in range(2):
             response = await self.client.messages.create(
@@ -46,17 +46,8 @@ class BaseAgent(ABC):
             )
             text = response.content[0].text
 
-            # Strip markdown fences the model sometimes wraps around JSON
-            stripped = text.strip()
-            if stripped.startswith("```"):
-                first_newline = stripped.index("\n")
-                stripped = stripped[first_newline + 1:]
-                if stripped.endswith("```"):
-                    stripped = stripped[:-3]
-                stripped = stripped.strip()
-
             try:
-                return json.loads(stripped)
+                return self._parse_json_response(text)
             except json.JSONDecodeError:
                 if attempt == 0:
                     logger.warning("JSON parse failed (attempt %d), retrying…", attempt + 1)
@@ -70,3 +61,29 @@ class BaseAgent(ABC):
     @abstractmethod
     async def run(self, project: Project, **kwargs: Any) -> Any:
         ...
+
+    @staticmethod
+    def _parse_json_response(text: str) -> Any:
+        """Parse JSON from model output, tolerating markdown fences and trailing prose."""
+        stripped = text.strip()
+
+        # Common case: model wraps JSON in markdown fences.
+        if stripped.startswith("```"):
+            lines = stripped.splitlines()
+            if lines:
+                lines = lines[1:]
+            if lines and lines[-1].strip() == "```":
+                lines = lines[:-1]
+            stripped = "\n".join(lines).strip()
+
+        try:
+            return json.loads(stripped)
+        except json.JSONDecodeError:
+            # Fallback: decode the first JSON value in the text and ignore trailing content.
+            decoder = json.JSONDecoder()
+            first_brace = stripped.find("{")
+            first_bracket = stripped.find("[")
+            starts = [i for i in (first_brace, first_bracket) if i != -1]
+            start_idx = min(starts) if starts else 0
+            parsed, _ = decoder.raw_decode(stripped[start_idx:])
+            return parsed

@@ -1,67 +1,83 @@
-import { useMemo, useState } from "react";
-import { Pencil, Save, X } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Copy, FileJson, MessageSquare, Save } from "lucide-react";
 import { ScrollArea } from "../ui/scroll-area";
 import { PlanSectionCard, TracesToBadges } from "../plan/PlanSectionCard";
 import { EmptyState } from "../common/EmptyState";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
-import {
-  mapBackendStatus,
-  type EditableStageData,
-  type Project,
-  type StageId,
-} from "../../types/project";
+import { mapBackendStatus, type EditableStageData, type ChatOperation, type Project, type ReviewIssue, type StageId } from "../../types/project";
 
 interface PlanPanelProps {
   project: Project | undefined;
   currentStage: StageId | null;
-  onSaveStage?: (stage: StageId, data: EditableStageData) => Promise<unknown>;
+  lastChatOperation?: (ChatOperation & { at: string }) | null;
   isSaving?: boolean;
-  activeStageAction?: StageId | null;
+  onFixIssue: (stage: StageId, issue: ReviewIssue) => void;
+  onSaveStage: (stage: StageId, data: EditableStageData) => Promise<unknown>;
 }
 
 export function PlanPanel({
   project,
   currentStage,
-  onSaveStage,
+  lastChatOperation,
   isSaving,
-  activeStageAction,
+  onFixIssue,
+  onSaveStage,
 }: PlanPanelProps) {
   const [editingStage, setEditingStage] = useState<StageId | null>(null);
   const [editorValue, setEditorValue] = useState("");
   const [editorError, setEditorError] = useState<string | null>(null);
 
-  const editorSubtitle = useMemo(() => {
-    if (!editingStage) return null;
-    return "Edit the structured JSON below. Saving will re-review this stage and cascade downstream updates if needed.";
-  }, [editingStage]);
+  const operationHint = (stage: StageId): string | null => {
+    if (!lastChatOperation || lastChatOperation.stage !== stage) return null;
+    const time = new Date(lastChatOperation.at).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    return `Refined via chat at ${time}`;
+  };
 
-  const startEditing = (stage: StageId) => {
-    if (!project) return;
-    setEditorError(null);
+  const editableStageData = useMemo(() => {
+    if (!project) return null;
+    return {
+      vision: project.vision,
+      requirements: project.requirements,
+      architecture: project.architecture,
+      backlog: project.backlog,
+      tests: project.tests,
+    } satisfies Record<StageId, EditableStageData>;
+  }, [project]);
+
+  const beginManualEdit = (stage: StageId) => {
+    if (!editableStageData) return;
     setEditingStage(stage);
-    setEditorValue(JSON.stringify(getEditableStagePayload(project, stage), null, 2));
-  };
-
-  const cancelEditing = () => {
-    setEditingStage(null);
-    setEditorValue("");
     setEditorError(null);
+    setEditorValue(JSON.stringify(editableStageData[stage], null, 2));
   };
 
-  const saveEditing = async () => {
-    if (!editingStage || !onSaveStage) return;
+  const saveManualEdit = async () => {
+    if (!editingStage) return;
+    let parsed: EditableStageData;
+    try {
+      parsed = JSON.parse(editorValue) as EditableStageData;
+    } catch (error) {
+      setEditorError((error as Error).message);
+      return;
+    }
+
     try {
       setEditorError(null);
-      const parsed = JSON.parse(editorValue) as EditableStageData;
       await onSaveStage(editingStage, parsed);
-      cancelEditing();
+      setEditingStage(null);
     } catch (error) {
-      setEditorError(
-        error instanceof Error ? error.message : "Failed to save stage changes.",
-      );
+      setEditorError(`Save failed: ${(error as Error).message}`);
     }
+  };
+
+  const copyStage = async (stage: StageId) => {
+    if (!editableStageData) return;
+    await navigator.clipboard.writeText(JSON.stringify(editableStageData[stage], null, 2));
   };
 
   return (
@@ -75,211 +91,210 @@ export function PlanPanel({
             {project?.name || "Live SDLC artifacts"}
           </p>
         </div>
+        <div className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700">
+          <MessageSquare className="h-3 w-3" />
+          Refine in chat
+        </div>
       </header>
 
       <ScrollArea className="min-h-0 flex-1 px-4 py-4" viewportClassName="min-h-0">
         <div className="flex flex-col gap-3">
-          {/* Vision */}
           <PlanSectionCard
             title="Vision"
             status={project ? mapBackendStatus(project.vision.status) : "pending"}
             reviewIssues={project?.vision.reviewIssues}
             isActive={currentStage === "vision"}
-            subtitle={
-              editingStage === "vision"
-                ? editorSubtitle
-                : `Goals: ${project?.vision.goals.length ?? 0}`
-            }
+            subtitle={operationHint("vision") ?? `Goals: ${project?.vision.goals.length ?? 0}`}
             actions={
               <StageActions
-                stage="vision"
-                editingStage={editingStage}
-                isSaving={isSaving}
-                activeStageAction={activeStageAction}
-                onEdit={startEditing}
-                onCancel={cancelEditing}
-                onSave={saveEditing}
+                onCopy={() => void copyStage("vision")}
+                onManualEdit={() => beginManualEdit("vision")}
               />
             }
+            onFixIssue={(issue) => onFixIssue("vision", issue)}
           >
-            {editingStage === "vision" ? (
-              <EditorContent
-                editorValue={editorValue}
-                editorError={editorError}
-                onChange={setEditorValue}
-              />
-            ) : project && project.vision.goals.length > 0 ? (
-              <VisionContent project={project} />
-            ) : (
-              <EmptyState
-                title="No vision yet"
-                description="Describe your idea in the chat to get started."
-              />
-            )}
+            <StageBody
+              isEditing={editingStage === "vision"}
+              editorValue={editorValue}
+              editorError={editorError}
+              isSaving={isSaving}
+              onEditorChange={setEditorValue}
+              onCancel={() => setEditingStage(null)}
+              onSave={() => void saveManualEdit()}
+            >
+              {project && project.vision.goals.length > 0 ? (
+                <VisionContent project={project} />
+              ) : (
+                <EmptyState
+                  title="No vision yet"
+                  description="Describe your idea in the chat to get started."
+                />
+              )}
+            </StageBody>
           </PlanSectionCard>
 
-          {/* Requirements */}
           <PlanSectionCard
             title="Requirements"
             status={project ? mapBackendStatus(project.requirements.status) : "pending"}
             reviewIssues={project?.requirements.reviewIssues}
             isActive={currentStage === "requirements"}
             subtitle={
-              editingStage === "requirements"
-                ? editorSubtitle
-                : `Items: ${(project?.requirements.functional.length ?? 0) + (project?.requirements.nonFunctional.length ?? 0)}`
+              operationHint("requirements") ??
+              `Items: ${(project?.requirements.functional.length ?? 0) + (project?.requirements.nonFunctional.length ?? 0)}`
             }
             actions={
               <StageActions
-                stage="requirements"
-                editingStage={editingStage}
-                isSaving={isSaving}
-                activeStageAction={activeStageAction}
-                onEdit={startEditing}
-                onCancel={cancelEditing}
-                onSave={saveEditing}
+                onCopy={() => void copyStage("requirements")}
+                onManualEdit={() => beginManualEdit("requirements")}
               />
             }
+            onFixIssue={(issue) => onFixIssue("requirements", issue)}
           >
-            {editingStage === "requirements" ? (
-              <EditorContent
-                editorValue={editorValue}
-                editorError={editorError}
-                onChange={setEditorValue}
-              />
-            ) : project && (project.requirements.functional.length > 0 || project.requirements.nonFunctional.length > 0) ? (
-              <RequirementsContent project={project} />
-            ) : (
-              <EmptyState
-                title="No requirements yet"
-                description="Approve the vision, then generate requirements."
-              />
-            )}
+            <StageBody
+              isEditing={editingStage === "requirements"}
+              editorValue={editorValue}
+              editorError={editorError}
+              isSaving={isSaving}
+              onEditorChange={setEditorValue}
+              onCancel={() => setEditingStage(null)}
+              onSave={() => void saveManualEdit()}
+            >
+              {project &&
+              (project.requirements.functional.length > 0 ||
+                project.requirements.nonFunctional.length > 0) ? (
+                <RequirementsContent project={project} />
+              ) : (
+                <EmptyState
+                  title="No requirements yet"
+                  description="Approve the vision, then generate requirements."
+                />
+              )}
+            </StageBody>
           </PlanSectionCard>
 
-          {/* Architecture */}
           <PlanSectionCard
             title="Architecture"
             status={project ? mapBackendStatus(project.architecture.status) : "pending"}
             reviewIssues={project?.architecture.reviewIssues}
             isActive={currentStage === "architecture"}
             subtitle={
-              editingStage === "architecture"
-                ? editorSubtitle
-                : `Components: ${project?.architecture.components.length ?? 0}`
+              operationHint("architecture") ??
+              `Components: ${project?.architecture.components.length ?? 0}`
             }
             actions={
               <StageActions
-                stage="architecture"
-                editingStage={editingStage}
-                isSaving={isSaving}
-                activeStageAction={activeStageAction}
-                onEdit={startEditing}
-                onCancel={cancelEditing}
-                onSave={saveEditing}
+                onCopy={() => void copyStage("architecture")}
+                onManualEdit={() => beginManualEdit("architecture")}
               />
             }
+            onFixIssue={(issue) => onFixIssue("architecture", issue)}
           >
-            {editingStage === "architecture" ? (
-              <EditorContent
-                editorValue={editorValue}
-                editorError={editorError}
-                onChange={setEditorValue}
-              />
-            ) : project && project.architecture.components.length > 0 ? (
-              <ArchitectureContent project={project} />
-            ) : (
-              <EmptyState
-                title="No architecture yet"
-                description="Approve requirements, then generate the architecture."
-              />
-            )}
+            <StageBody
+              isEditing={editingStage === "architecture"}
+              editorValue={editorValue}
+              editorError={editorError}
+              isSaving={isSaving}
+              onEditorChange={setEditorValue}
+              onCancel={() => setEditingStage(null)}
+              onSave={() => void saveManualEdit()}
+            >
+              {project && project.architecture.components.length > 0 ? (
+                <ArchitectureContent project={project} />
+              ) : (
+                <EmptyState
+                  title="No architecture yet"
+                  description="Approve requirements, then generate the architecture."
+                />
+              )}
+            </StageBody>
           </PlanSectionCard>
 
-          {/* Backlog */}
           <PlanSectionCard
             title="Backlog"
             status={project ? mapBackendStatus(project.backlog.status) : "pending"}
             reviewIssues={project?.backlog.reviewIssues}
             isActive={currentStage === "backlog"}
-            subtitle={
-              editingStage === "backlog"
-                ? editorSubtitle
-                : `Tasks: ${project?.backlog.items.length ?? 0}`
-            }
+            subtitle={operationHint("backlog") ?? `Tasks: ${project?.backlog.items.length ?? 0}`}
             actions={
               <StageActions
-                stage="backlog"
-                editingStage={editingStage}
-                isSaving={isSaving}
-                activeStageAction={activeStageAction}
-                onEdit={startEditing}
-                onCancel={cancelEditing}
-                onSave={saveEditing}
+                onCopy={() => void copyStage("backlog")}
+                onManualEdit={() => beginManualEdit("backlog")}
               />
             }
+            onFixIssue={(issue) => onFixIssue("backlog", issue)}
           >
-            {editingStage === "backlog" ? (
-              <EditorContent
-                editorValue={editorValue}
-                editorError={editorError}
-                onChange={setEditorValue}
-              />
-            ) : project && project.backlog.items.length > 0 ? (
-              <BacklogContent project={project} />
-            ) : (
-              <EmptyState
-                title="No backlog yet"
-                description="Approve architecture, then generate the backlog."
-              />
-            )}
+            <StageBody
+              isEditing={editingStage === "backlog"}
+              editorValue={editorValue}
+              editorError={editorError}
+              isSaving={isSaving}
+              onEditorChange={setEditorValue}
+              onCancel={() => setEditingStage(null)}
+              onSave={() => void saveManualEdit()}
+            >
+              {project && project.backlog.items.length > 0 ? (
+                <BacklogContent project={project} />
+              ) : (
+                <EmptyState
+                  title="No backlog yet"
+                  description="Approve architecture, then generate the backlog."
+                />
+              )}
+            </StageBody>
           </PlanSectionCard>
 
-          {/* Tests */}
           <PlanSectionCard
             title="Tests"
             status={project ? mapBackendStatus(project.tests.status) : "pending"}
             reviewIssues={project?.tests.reviewIssues}
             isActive={currentStage === "tests"}
             subtitle={
-              editingStage === "tests"
-                ? editorSubtitle
-                : `Tests: ${project?.tests.definitions.length ?? 0}`
+              operationHint("tests") ?? `Tests: ${project?.tests.definitions.length ?? 0}`
             }
             actions={
               <StageActions
-                stage="tests"
-                editingStage={editingStage}
-                isSaving={isSaving}
-                activeStageAction={activeStageAction}
-                onEdit={startEditing}
-                onCancel={cancelEditing}
-                onSave={saveEditing}
+                onCopy={() => void copyStage("tests")}
+                onManualEdit={() => beginManualEdit("tests")}
               />
             }
+            onFixIssue={(issue) => onFixIssue("tests", issue)}
           >
-            {editingStage === "tests" ? (
-              <EditorContent
-                editorValue={editorValue}
-                editorError={editorError}
-                onChange={setEditorValue}
-              />
-            ) : project && project.tests.definitions.length > 0 ? (
-              <TestsContent project={project} />
-            ) : (
-              <EmptyState
-                title="No tests yet"
-                description="Approve the backlog, then generate test definitions."
-              />
-            )}
+            <StageBody
+              isEditing={editingStage === "tests"}
+              editorValue={editorValue}
+              editorError={editorError}
+              isSaving={isSaving}
+              onEditorChange={setEditorValue}
+              onCancel={() => setEditingStage(null)}
+              onSave={() => void saveManualEdit()}
+            >
+              {project && project.tests.definitions.length > 0 ? (
+                <TestsContent project={project} />
+              ) : (
+                <EmptyState
+                  title="No tests yet"
+                  description="Approve the backlog, then generate test definitions."
+                />
+              )}
+            </StageBody>
           </PlanSectionCard>
 
-          {/* Implement */}
           {project?.implement.prompt && (
             <PlanSectionCard
               title="Implementation Prompt"
               status={mapBackendStatus(project.implement.status)}
               subtitle="Generated from all approved stages"
+              actions={
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-7 w-7"
+                  onClick={() => void navigator.clipboard.writeText(project.implement.prompt)}
+                  title="Copy implementation prompt"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </Button>
+              }
             >
               <div className="whitespace-pre-wrap rounded bg-slate-100 p-2 font-mono text-[10px] leading-relaxed">
                 {project.implement.prompt}
@@ -293,122 +308,89 @@ export function PlanPanel({
 }
 
 function StageActions({
-  stage,
-  editingStage,
-  isSaving,
-  activeStageAction,
-  onEdit,
-  onCancel,
-  onSave,
+  onCopy,
+  onManualEdit,
 }: {
-  stage: StageId;
-  editingStage: StageId | null;
-  isSaving?: boolean;
-  activeStageAction?: StageId | null;
-  onEdit: (stage: StageId) => void;
-  onCancel: () => void;
-  onSave: () => void;
+  onCopy: () => void;
+  onManualEdit: () => void;
 }) {
-  const isEditing = editingStage === stage;
-  const isActiveAction = activeStageAction === stage;
-
-  if (isEditing) {
-    return (
-      <>
-        <Button
-          size="sm"
-          variant="subtle"
-          className="h-7 gap-1 text-[11px]"
-          disabled={isSaving}
-          onClick={onSave}
-        >
-          <Save className="h-3 w-3" />
-          Save
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-7 gap-1 text-[11px]"
-          disabled={isSaving}
-          onClick={onCancel}
-        >
-          <X className="h-3 w-3" />
-          Cancel
-        </Button>
-      </>
-    );
-  }
-
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      className="h-7 gap-1 text-[11px]"
-      disabled={isSaving}
-      onClick={() => onEdit(stage)}
-    >
-      <Pencil className="h-3 w-3" />
-      {isActiveAction ? "Working..." : "Edit"}
-    </Button>
+    <>
+      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onCopy} title="Copy JSON">
+        <Copy className="h-3.5 w-3.5" />
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        className="h-7 gap-1 px-2 text-[11px]"
+        onClick={onManualEdit}
+      >
+        <FileJson className="h-3.5 w-3.5" />
+        Manual edit
+      </Button>
+    </>
   );
 }
 
-function EditorContent({
+function StageBody({
+  isEditing,
   editorValue,
   editorError,
-  onChange,
+  isSaving,
+  onEditorChange,
+  onCancel,
+  onSave,
+  children,
 }: {
+  isEditing: boolean;
   editorValue: string;
   editorError: string | null;
-  onChange: (value: string) => void;
+  isSaving?: boolean;
+  onEditorChange: (value: string) => void;
+  onCancel: () => void;
+  onSave: () => void;
+  children: ReactNode;
 }) {
   return (
-    <div className="space-y-2">
-      <Textarea
-        value={editorValue}
-        onChange={(event) => onChange(event.target.value)}
-        rows={16}
-        className="min-h-[280px] font-mono text-[11px] leading-5"
-      />
-      {editorError && (
-        <div className="rounded border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-700">
-          {editorError}
+    <div className="space-y-3">
+      {children}
+      {isEditing ? (
+        <div className="space-y-2 rounded-2xl border border-indigo-200 bg-white p-3">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">
+            Guarded manual edit
+          </div>
+          <div className="text-[11px] text-slate-500">
+            Update the JSON directly. Validation happens before save, then the stage is re-reviewed and downstream stages are cascaded.
+          </div>
+          <Textarea
+            value={editorValue}
+            onChange={(event) => onEditorChange(event.target.value)}
+            rows={16}
+            className="font-mono text-[11px]"
+          />
+          {editorError ? (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] text-red-700">
+              Invalid JSON: {editorError}
+            </div>
+          ) : null}
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[11px] text-slate-500">
+              Save will validate the JSON before the backend re-reviews this stage.
+            </div>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="ghost" onClick={onCancel}>
+                Cancel
+              </Button>
+              <Button size="sm" onClick={onSave} disabled={isSaving}>
+                <Save className="mr-1 h-3.5 w-3.5" />
+                {isSaving ? "Saving..." : "Save"}
+              </Button>
+            </div>
+          </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
-}
-
-function getEditableStagePayload(project: Project, stage: StageId): EditableStageData {
-  switch (stage) {
-    case "vision":
-      return {
-        problemStatement: project.vision.problemStatement,
-        targetUsers: project.vision.targetUsers,
-        valueProposition: project.vision.valueProposition,
-        successMetrics: project.vision.successMetrics,
-        goals: project.vision.goals,
-      };
-    case "requirements":
-      return {
-        functional: project.requirements.functional,
-        nonFunctional: project.requirements.nonFunctional,
-      };
-    case "architecture":
-      return {
-        components: project.architecture.components,
-        dataModel: project.architecture.dataModel,
-        diagram: project.architecture.diagram,
-      };
-    case "backlog":
-      return {
-        items: project.backlog.items,
-      };
-    case "tests":
-      return {
-        definitions: project.tests.definitions,
-      };
-  }
 }
 
 // ---------------------------------------------------------------------------

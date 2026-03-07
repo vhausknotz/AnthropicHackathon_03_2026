@@ -1,9 +1,27 @@
+import { useEffect, useState } from "react";
+import { HomePage } from "./components/home/HomePage";
 import { AppShell } from "./components/layout/AppShell";
 
+function readIsProjectPage() {
+  return /^\/projects\/[^/]+$/.test(window.location.pathname);
+}
+
 function App() {
+  const [isProjectPage, setIsProjectPage] = useState(readIsProjectPage);
+
+  useEffect(() => {
+    const sync = () => setIsProjectPage(readIsProjectPage());
+    window.addEventListener("popstate", sync);
+    window.addEventListener("cursor:navigation", sync);
+    return () => {
+      window.removeEventListener("popstate", sync);
+      window.removeEventListener("cursor:navigation", sync);
+    };
+  }, []);
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <AppShell />
+    <div className="h-dvh bg-background text-foreground">
+      {isProjectPage ? <AppShell /> : <HomePage />}
     </div>
   );
 }
