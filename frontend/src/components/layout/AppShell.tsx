@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { Home, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useProject } from "../../hooks/useProject";
 import { ProgressRail } from "./ProgressRail";
 import { ChatPanel } from "../chat/ChatPanel";
@@ -9,7 +9,7 @@ import { ThemeToggle } from "../theme/ThemeToggle";
 
 const PANEL_WIDTH_KEY = "sdlc_right_panel_width";
 const PANEL_COLLAPSED_KEY = "sdlc_right_panel_collapsed";
-const MIN_PANEL_WIDTH = 300;
+const MIN_PANEL_WIDTH = 380;
 const MAX_PANEL_WIDTH = 620;
 
 export function AppShell() {
@@ -108,7 +108,7 @@ export function AppShell() {
               onClick={goHome}
               title="Back to projects"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <Home className="h-4 w-4" />
             </Button>
             <div className="min-w-0">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

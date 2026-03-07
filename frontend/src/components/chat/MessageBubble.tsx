@@ -47,49 +47,53 @@ export function MessageBubble({
         isSuperseded && "opacity-60"
       )}
     >
-      <div className="mb-1 flex items-center justify-end gap-1">
-        {onCopy ? (
-          <Button
-            size="icon"
-            variant="ghost"
-            className={cn("h-6 w-6", isUser ? "text-white hover:bg-white/10" : "")}
-            onClick={onCopy}
-            title="Copy message"
-          >
-            <Copy className="h-3 w-3" />
-          </Button>
-        ) : null}
-        {canEdit && onEdit ? (
-          <Button
-            size="icon"
-            variant="ghost"
-            className={cn("h-6 w-6", isUser ? "text-white hover:bg-white/10" : "")}
-            onClick={onEdit}
-            title="Edit and rerun"
-          >
-            <Pencil className="h-3 w-3" />
-          </Button>
-        ) : null}
-        {canStop && onStop ? (
-          <Button
-            size="icon"
-            variant="ghost"
-            className={cn(
-              "h-6 w-6",
-              isUser ? "text-red-100 hover:bg-white/10" : "text-red-700 hover:bg-red-50",
-            )}
-            onClick={onStop}
-            title="Stop operation"
-          >
-            <Square className="h-3 w-3 fill-current" />
-          </Button>
-        ) : null}
+      <div className="flex items-center gap-2">
+        <div className="flex-1">
+          {isPending ? (
+            <LoadingSpinner label={content || "Cherry is thinking"} compact />
+          ) : (
+            <p className="whitespace-pre-line">{content}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-1 self-stretch">
+          {onCopy ? (
+            <Button
+              size="icon"
+              variant="ghost"
+              className={cn("h-6 w-6", isUser ? "text-white hover:bg-white/10" : "")}
+              onClick={onCopy}
+              title="Copy message"
+            >
+              <Copy className="h-3 w-3" />
+            </Button>
+          ) : null}
+          {canEdit && onEdit ? (
+            <Button
+              size="icon"
+              variant="ghost"
+              className={cn("h-6 w-6", isUser ? "text-white hover:bg-white/10" : "")}
+              onClick={onEdit}
+              title="Edit and rerun"
+            >
+              <Pencil className="h-3 w-3" />
+            </Button>
+          ) : null}
+          {canStop && onStop ? (
+            <Button
+              size="icon"
+              variant="ghost"
+              className={cn(
+                "h-6 w-6",
+                isUser ? "text-red-100 hover:bg-white/10" : "text-red-700 hover:bg-red-50",
+              )}
+              onClick={onStop}
+              title="Stop operation"
+            >
+              <Square className="h-3 w-3 fill-current" />
+            </Button>
+          ) : null}
+        </div>
       </div>
-      {isPending ? (
-        <LoadingSpinner label={content || "Cherry is thinking"} compact />
-      ) : (
-        <p className="whitespace-pre-line">{content}</p>
-      )}
       {questions && questions.length > 0 ? (
         <div className="mt-3 space-y-3 rounded-xl border border-border bg-muted/40 p-3">
           {questions.map((question) => (
