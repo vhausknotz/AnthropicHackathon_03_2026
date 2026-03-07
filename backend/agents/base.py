@@ -18,6 +18,8 @@ MAX_CONTEXT_CHARS = 24000
 MAX_DOC_CHARS = 6000
 MAX_DOCS = 3
 RATE_LIMIT_RETRIES = 3
+MAX_JSON_PARSE_RETRIES = 3
+MAX_OUTPUT_TOKENS = 16384
 
 
 class BaseAgent(ABC):
@@ -61,23 +63,49 @@ class BaseAgent(ABC):
         *,
         max_tokens: int = 4096,
     ) -> Any:
-        """Call Claude and parse the JSON response. Retries once on parse failure."""
+        """Call Claude and parse the JSON response, expanding output budget if needed."""
         user_message = self._truncate_text(user_message, MAX_CONTEXT_CHARS)
-        for attempt in range(2):
+        current_max_tokens = max_tokens
+
+        for attempt in range(MAX_JSON_PARSE_RETRIES):
             response = await self._create_with_retry(
                 system_prompt=system_prompt,
                 user_message=user_message,
-                max_tokens=max_tokens,
+                max_tokens=current_max_tokens,
             )
-            text = response.content[0].text
+            text = self._extract_response_text(response)
+            stop_reason = getattr(response, "stop_reason", None)
 
             try:
                 return self._parse_json_response(text)
             except json.JSONDecodeError:
-                if attempt == 0:
-                    logger.warning("JSON parse failed (attempt %d), retrying…", attempt + 1)
+                should_expand_budget = (
+                    stop_reason == "max_tokens" and current_max_tokens < MAX_OUTPUT_TOKENS
+                )
+                if should_expand_budget:
+                    next_max_tokens = min(current_max_tokens * 2, MAX_OUTPUT_TOKENS)
+                    logger.warning(
+                        "Claude response hit max_tokens at %d tokens; retrying with %d.",
+                        current_max_tokens,
+                        next_max_tokens,
+                    )
+                    current_max_tokens = next_max_tokens
                     continue
-                logger.error("JSON parse failed after retry. Raw response:\n%s", text[:500])
+
+                if attempt < MAX_JSON_PARSE_RETRIES - 1:
+                    logger.warning(
+                        "JSON parse failed (attempt %d/%d, stop_reason=%s), retrying…",
+                        attempt + 1,
+                        MAX_JSON_PARSE_RETRIES,
+                        stop_reason,
+                    )
+                    continue
+                logger.error(
+                    "JSON parse failed after %d attempts. stop_reason=%s Raw response:\n%s",
+                    MAX_JSON_PARSE_RETRIES,
+                    stop_reason,
+                    text[:500],
+                )
                 raise
 
         # unreachable, but keeps mypy happy
@@ -124,6 +152,15 @@ class BaseAgent(ABC):
     @abstractmethod
     async def run(self, project: Project, **kwargs: Any) -> Any:
         ...
+
+    @staticmethod
+    def _extract_response_text(response: Any) -> str:
+        parts: list[str] = []
+        for block in getattr(response, "content", []):
+            text = getattr(block, "text", None)
+            if text:
+                parts.append(text)
+        return "".join(parts).strip()
 
     @staticmethod
     def _parse_json_response(text: str) -> Any:
