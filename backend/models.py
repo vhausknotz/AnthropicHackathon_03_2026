@@ -46,6 +46,14 @@ class OperationStatus(str, Enum):
     FAILED = "failed"
 
 
+class ImplementRunStatus(str, Enum):
+    IDLE = "idle"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+    FAILED = "failed"
+
+
 class ReviewIssueType(str, Enum):
     GAP = "gap"
     CONFLICT = "conflict"
@@ -245,6 +253,20 @@ class Implement(BaseModel):
         alias="exportFormats",
     )
     generated_at: str | None = Field(default=None, alias="generatedAt")
+    repo_url: str = Field(default="", alias="repoUrl")
+    repo_owner: str = Field(default="", alias="repoOwner")
+    repo_name: str = Field(default="", alias="repoName")
+    default_branch: str = Field(default="main", alias="defaultBranch")
+    last_commit_sha: str = Field(default="", alias="lastCommitSha")
+    run_status: ImplementRunStatus = Field(
+        default=ImplementRunStatus.IDLE,
+        alias="runStatus",
+    )
+    run_started_at: str | None = Field(default=None, alias="runStartedAt")
+    run_finished_at: str | None = Field(default=None, alias="runFinishedAt")
+    workspace_path: str = Field(default="", alias="workspacePath")
+    last_error: str = Field(default="", alias="lastError")
+    logs: str = ""
 
     model_config = {"populate_by_name": True}
 

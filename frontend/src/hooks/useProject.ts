@@ -258,9 +258,14 @@ export function useProject() {
             ),
           ]);
         } else if (completedOperation.type === "implement") {
+          const repoUrl = completedOperation.project?.implement.repoUrl;
+          const commitSha = completedOperation.project?.implement.lastCommitSha;
+          const repoMessage = repoUrl
+            ? `Implementation repo is ready at ${repoUrl}.${commitSha ? ` Latest commit: ${commitSha.slice(0, 7)}.` : ""}`
+            : "Implementation run finished.";
           setLocalMessages((prev) => [
             ...prev,
-            createLocalMessage("assistant", "Implementation prompt is ready. You can review it in the plan panel."),
+            createLocalMessage("assistant", repoMessage),
           ]);
         } else if (completedOperation.type === "cascade") {
           setLocalMessages((prev) => [

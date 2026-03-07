@@ -96,6 +96,18 @@ export function PlanPanel({
     URL.revokeObjectURL(url);
   };
 
+  const exportImplement = async () => {
+    const markdown = await onExportImplement("markdown");
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safeName = (project?.name || "project").replace(/[^a-z0-9_-]+/gi, "-").toLowerCase();
+    link.href = url;
+    link.download = `${safeName}-implementation-prompt.md`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col border-l border-border bg-muted/20">
       <header className="flex items-center justify-between border-b border-border px-5 py-3">
@@ -334,23 +346,78 @@ export function PlanPanel({
 
           {project?.implement.prompt && (
             <PlanSectionCard
-              title="Implementation Prompt"
+              title="Implementation Result"
               status={mapBackendStatus(project.implement.status)}
               subtitle="Generated from all approved stages"
               actions={
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7"
-                  onClick={() => void navigator.clipboard.writeText(project.implement.prompt)}
-                  title="Copy implementation prompt"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
+                <StageActions
+                  onCopy={() => void navigator.clipboard.writeText(project.implement.prompt)}
+                  onDownload={() => void exportImplement()}
+                />
               }
             >
-              <div className="whitespace-pre-wrap rounded bg-muted p-2 font-mono text-[10px] leading-relaxed">
-                {project.implement.prompt}
+              <div className="space-y-3">
+                <div className="grid gap-2 text-sm text-muted-foreground">
+                  <div>
+                    <span className="font-semibold text-foreground">Run status: </span>
+                    {project.implement.runStatus}
+                  </div>
+                  {project.implement.repoUrl ? (
+                    <div>
+                      <span className="font-semibold text-foreground">Repository: </span>
+                      <a
+                        href={project.implement.repoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-primary underline underline-offset-4"
+                      >
+                        {project.implement.repoOwner}/{project.implement.repoName}
+                      </a>
+                    </div>
+                  ) : null}
+                  {project.implement.lastCommitSha ? (
+                    <div>
+                      <span className="font-semibold text-foreground">Latest commit: </span>
+                      <code>{project.implement.lastCommitSha}</code>
+                    </div>
+                  ) : null}
+                  {project.implement.defaultBranch ? (
+                    <div>
+                      <span className="font-semibold text-foreground">Default branch: </span>
+                      {project.implement.defaultBranch}
+                    </div>
+                  ) : null}
+                  {project.implement.workspacePath ? (
+                    <div>
+                      <span className="font-semibold text-foreground">Workspace: </span>
+                      <code>{project.implement.workspacePath}</code>
+                    </div>
+                  ) : null}
+                  {project.implement.lastError ? (
+                    <div className="rounded border border-red-300/50 bg-red-500/10 px-2 py-1 text-red-700 dark:text-red-200">
+                      <span className="font-semibold">Last error: </span>
+                      {project.implement.lastError}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Execution log
+                  </div>
+                  <div className="max-h-48 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 font-mono text-[10px] leading-relaxed">
+                    {project.implement.logs || "No execution logs yet."}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Implementation prompt
+                  </div>
+                  <div className="max-h-72 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 font-mono text-[10px] leading-relaxed">
+                    {project.implement.prompt}
+                  </div>
+                </div>
               </div>
             </PlanSectionCard>
           )}

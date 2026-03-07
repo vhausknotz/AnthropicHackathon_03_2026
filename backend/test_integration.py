@@ -18,20 +18,26 @@ from unittest.mock import AsyncMock, patch
 os.environ["ANTHROPIC_API_KEY"] = "test-key"
 os.environ["DATA_DIR"] = "./data/test_projects"
 os.environ["ATTACHMENTS_DIR"] = "./data/test_attachments"
+os.environ["IMPLEMENTATIONS_DIR"] = "./data/test_implementations"
 
 from fastapi.testclient import TestClient
 
-from main import app, attachment_service, operation_service, project_service, pipeline_service
+from main import app, attachment_service, operation_service, project_service, pipeline_service, repo_executor
+from services.prompt_builder import PromptBuilder
+from services.repo_executor import CommandResult, RepoExecutorService
 
 TEST_DATA_DIR = Path("./data/test_projects")
 TEST_DATA_DIR.mkdir(parents=True, exist_ok=True)
 TEST_ATTACHMENTS_DIR = Path("./data/test_attachments")
 TEST_ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
+TEST_IMPLEMENTATIONS_DIR = Path("./data/test_implementations")
+TEST_IMPLEMENTATIONS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Point the live services at the test directory
 project_service.data_dir = TEST_DATA_DIR
 pipeline_service.project_service = project_service
 attachment_service.base_dir = TEST_ATTACHMENTS_DIR
+repo_executor.workspace_root = TEST_IMPLEMENTATIONS_DIR
 
 client = TestClient(app)
 
@@ -363,6 +369,352 @@ def test_operation_start_and_cancel():
         assert status == "cancelled"
 
 
+def test_repo_executor_happy_path():
+    r = client.post("/projects", json={"idea": "Build a notes app", "name": "Demo Notes"})
+    assert r.status_code == 200
+    project_id = r.json()["id"]
+
+    for stage in ["vision", "requirements", "architecture", "backlog", "tests"]:
+        approved = client.put(f"/projects/{project_id}/{stage}", json={"data": {}, "approve": True})
+        assert approved.status_code == 200
+
+    repo_state = {"created": False, "owner": "demo-user", "name": "demo-notes", "branch": "main"}
+
+    async def fake_runner(command, cwd, input_text):
+        if command[:2] == ["git", "--version"]:
+            return CommandResult(stdout="git version 2.43.0\n", stderr="", returncode=0)
+        if command[:3] == ["gh", "auth", "status"]:
+            return CommandResult(stdout="logged in\n", stderr="", returncode=0)
+        if command[:3] == ["claude", "auth", "status"]:
+            return CommandResult(stdout='{"authenticated":true}\n', stderr="", returncode=0)
+        if command[:4] == ["git", "config", "--get", "user.name"]:
+            return CommandResult(stdout="Demo User\n", stderr="", returncode=0)
+        if command[:4] == ["git", "config", "--get", "user.email"]:
+            return CommandResult(stdout="demo@example.com\n", stderr="", returncode=0)
+        if command[:4] == ["gh", "api", "user", "--jq"]:
+            return CommandResult(stdout="demo-user\n", stderr="", returncode=0)
+        if command[:3] == ["gh", "repo", "view"]:
+            if not repo_state["created"]:
+                return CommandResult(stdout="", stderr="not found\n", returncode=1)
+            payload = {
+                "name": repo_state["name"],
+                "owner": {"login": repo_state["owner"]},
+                "url": f"https://github.com/{repo_state['owner']}/{repo_state['name']}",
+                "defaultBranchRef": {"name": repo_state["branch"]},
+            }
+            return CommandResult(stdout=json.dumps(payload), stderr="", returncode=0)
+        if command[:3] == ["gh", "repo", "create"]:
+            repo_state["created"] = True
+            repo_state["name"] = command[3].split("/", 1)[1]
+            return CommandResult(stdout="created\n", stderr="", returncode=0)
+        if command[:5] == [
+            "git",
+            "-c",
+            "credential.helper=",
+            "-c",
+            "credential.helper=!gh auth git-credential",
+        ] and command[5] == "clone":
+            target = Path(command[-1])
+            target.mkdir(parents=True, exist_ok=True)
+            (target / ".git").mkdir(parents=True, exist_ok=True)
+            return CommandResult(stdout="cloned\n", stderr="", returncode=0)
+        if command[:3] == ["git", "remote", "set-url"]:
+            return CommandResult(stdout="", stderr="", returncode=0)
+        if command[:3] == ["git", "checkout", "-B"]:
+            assert cwd is not None
+            (cwd / ".git").mkdir(parents=True, exist_ok=True)
+            return CommandResult(stdout="", stderr="", returncode=0)
+        if command[:2] == ["claude", "-p"]:
+            assert cwd is not None
+            app_dir = cwd / "app"
+            app_dir.mkdir(parents=True, exist_ok=True)
+            (app_dir / "main.py").write_text("print('demo app')\n", encoding="utf-8")
+            payload = {"result": "Built a tiny demo app in app/main.py"}
+            return CommandResult(stdout=json.dumps(payload), stderr="", returncode=0)
+        if command[:2] == ["git", "add"]:
+            return CommandResult(stdout="", stderr="", returncode=0)
+        if command[:3] == ["git", "status", "--porcelain"]:
+            return CommandResult(stdout="A  app/main.py\n", stderr="", returncode=0)
+        if command[:2] == ["git", "commit"]:
+            return CommandResult(stdout="[main abc1234] commit\n", stderr="", returncode=0)
+        if command[:5] == [
+            "git",
+            "-c",
+            "credential.helper=",
+            "-c",
+            "credential.helper=!gh auth git-credential",
+        ] and command[5:8] == ["push", "-u", "origin"]:
+            return CommandResult(stdout="pushed\n", stderr="", returncode=0)
+        if command[:3] == ["git", "rev-parse", "HEAD"]:
+            return CommandResult(stdout="abc1234567890\n", stderr="", returncode=0)
+        raise AssertionError(f"Unhandled command: {command}")
+
+    executor = RepoExecutorService(
+        project_service,
+        PromptBuilder(),
+        workspace_root=TEST_IMPLEMENTATIONS_DIR,
+        command_runner=fake_runner,
+    )
+
+    progress_messages = []
+    project = asyncio.run(executor.execute(project_id, progress_messages.append))
+
+    assert project.implement.run_status == "completed"
+    assert project.implement.repo_url == "https://github.com/demo-user/demo-notes"
+    assert project.implement.last_commit_sha == "abc1234567890"
+    assert (TEST_IMPLEMENTATIONS_DIR / project_id / "docs" / "implementation_prompt.md").exists()
+    assert (TEST_IMPLEMENTATIONS_DIR / project_id / "app" / "main.py").exists()
+    assert any(message == "Running Claude Code" for message in progress_messages)
+
+
+def test_repo_executor_missing_claude_command_is_friendly():
+    r = client.post("/projects", json={"idea": "Build a notes app", "name": "Demo Notes"})
+    assert r.status_code == 200
+    project_id = r.json()["id"]
+    project = project_service.get_project(project_id)
+
+    executor = RepoExecutorService(
+        project_service,
+        PromptBuilder(),
+        workspace_root=TEST_IMPLEMENTATIONS_DIR,
+        claude_bin="definitely-missing-claude-command",
+    )
+
+    async def run_check():
+        await executor._ensure_claude_command_available(project)
+
+    try:
+        asyncio.run(run_check())
+        raise AssertionError("Expected missing Claude command check to fail.")
+    except RuntimeError as exc:
+        assert "CLAUDE_CODE_COMMAND" in str(exc)
+        assert "Claude Code CLI is not installed" in str(exc)
+
+
+def test_repo_executor_falls_back_to_npx_claude():
+    r = client.post("/projects", json={"idea": "Build a notes app", "name": "Demo Notes"})
+    assert r.status_code == 200
+    project_id = r.json()["id"]
+    project = project_service.get_project(project_id)
+
+    executor = RepoExecutorService(
+        project_service,
+        PromptBuilder(),
+        workspace_root=TEST_IMPLEMENTATIONS_DIR,
+        claude_bin="claude",
+    )
+
+    with patch("services.repo_executor.shutil.which") as mock_which:
+        mock_which.side_effect = lambda name: "/opt/homebrew/bin/npx" if name == "npx" else None
+        resolved = asyncio.run(executor._ensure_claude_command_available(project))
+
+    assert resolved == ["npx", "-y", "@anthropic-ai/claude-code"]
+
+
+def test_git_commands_are_wrapped_with_gh_auth():
+    wrapped_clone = RepoExecutorService._git_with_gh_auth(["clone", "https://github.com/foo/bar", "/tmp/repo"])
+    wrapped_push = RepoExecutorService._git_with_gh_auth(["push", "-u", "origin", "main"])
+
+    assert wrapped_clone[:5] == [
+        "git",
+        "-c",
+        "credential.helper=",
+        "-c",
+        "credential.helper=!gh auth git-credential",
+    ]
+    assert wrapped_clone[5:] == ["clone", "https://github.com/foo/bar", "/tmp/repo"]
+    assert wrapped_push[5:] == ["push", "-u", "origin", "main"]
+
+
+def test_repo_executor_repairs_scaffold_only_output():
+    r = client.post("/projects", json={"idea": "Build a notes app", "name": "Demo Notes"})
+    assert r.status_code == 200
+    project_id = r.json()["id"]
+
+    for stage in ["vision", "requirements", "architecture", "backlog", "tests"]:
+        approved = client.put(f"/projects/{project_id}/{stage}", json={"data": {}, "approve": True})
+        assert approved.status_code == 200
+
+    repo_state = {"created": False, "owner": "demo-user", "name": "demo-notes", "branch": "main"}
+    claude_runs = 0
+
+    async def fake_runner(command, cwd, input_text):
+        nonlocal claude_runs
+        if command[:2] == ["git", "--version"]:
+            return CommandResult(stdout="git version 2.43.0\n", stderr="", returncode=0)
+        if command[:3] == ["gh", "auth", "status"]:
+            return CommandResult(stdout="logged in\n", stderr="", returncode=0)
+        if command[:3] == ["claude", "auth", "status"]:
+            return CommandResult(stdout='{"authenticated":true}\n', stderr="", returncode=0)
+        if command[:4] == ["git", "config", "--get", "user.name"]:
+            return CommandResult(stdout="Demo User\n", stderr="", returncode=0)
+        if command[:4] == ["git", "config", "--get", "user.email"]:
+            return CommandResult(stdout="demo@example.com\n", stderr="", returncode=0)
+        if command[:4] == ["gh", "api", "user", "--jq"]:
+            return CommandResult(stdout="demo-user\n", stderr="", returncode=0)
+        if command[:3] == ["gh", "repo", "view"]:
+            if not repo_state["created"]:
+                return CommandResult(stdout="", stderr="not found\n", returncode=1)
+            payload = {
+                "name": repo_state["name"],
+                "owner": {"login": repo_state["owner"]},
+                "url": f"https://github.com/{repo_state['owner']}/{repo_state['name']}",
+                "defaultBranchRef": {"name": repo_state["branch"]},
+            }
+            return CommandResult(stdout=json.dumps(payload), stderr="", returncode=0)
+        if command[:3] == ["gh", "repo", "create"]:
+            repo_state["created"] = True
+            repo_state["name"] = command[3].split("/", 1)[1]
+            return CommandResult(stdout="created\n", stderr="", returncode=0)
+        if command[:5] == [
+            "git",
+            "-c",
+            "credential.helper=",
+            "-c",
+            "credential.helper=!gh auth git-credential",
+        ] and command[5] == "clone":
+            target = Path(command[-1])
+            target.mkdir(parents=True, exist_ok=True)
+            (target / ".git").mkdir(parents=True, exist_ok=True)
+            return CommandResult(stdout="cloned\n", stderr="", returncode=0)
+        if command[:3] == ["git", "remote", "set-url"]:
+            return CommandResult(stdout="", stderr="", returncode=0)
+        if command[:3] == ["git", "checkout", "-B"]:
+            assert cwd is not None
+            (cwd / ".git").mkdir(parents=True, exist_ok=True)
+            return CommandResult(stdout="", stderr="", returncode=0)
+        if "-p" in command and command[0] == "claude":
+            assert cwd is not None
+            claude_runs += 1
+            if claude_runs == 1:
+                (cwd / "client").mkdir(parents=True, exist_ok=True)
+                (cwd / "server").mkdir(parents=True, exist_ok=True)
+                (cwd / "client" / "package.json").write_text('{"name":"client"}\n', encoding="utf-8")
+                (cwd / "server" / "package.json").write_text('{"name":"server"}\n', encoding="utf-8")
+                return CommandResult(stdout=json.dumps({"result": "Created initial scaffold"}), stderr="", returncode=0)
+
+            client_src = cwd / "client" / "src"
+            server_src = cwd / "server" / "src"
+            client_src.mkdir(parents=True, exist_ok=True)
+            server_src.mkdir(parents=True, exist_ok=True)
+            (client_src / "main.tsx").write_text("export const app = true;\n", encoding="utf-8")
+            (server_src / "index.ts").write_text("export const server = true;\n", encoding="utf-8")
+            return CommandResult(stdout=json.dumps({"result": "Completed the implementation"}), stderr="", returncode=0)
+        if command[:2] == ["git", "add"]:
+            return CommandResult(stdout="", stderr="", returncode=0)
+        if command[:3] == ["git", "status", "--porcelain"]:
+            return CommandResult(stdout="A  client/src/main.tsx\nA  server/src/index.ts\n", stderr="", returncode=0)
+        if command[:2] == ["git", "commit"]:
+            return CommandResult(stdout="[main abc1234] commit\n", stderr="", returncode=0)
+        if command[:5] == [
+            "git",
+            "-c",
+            "credential.helper=",
+            "-c",
+            "credential.helper=!gh auth git-credential",
+        ] and command[5:8] == ["push", "-u", "origin"]:
+            return CommandResult(stdout="pushed\n", stderr="", returncode=0)
+        if command[:3] == ["git", "rev-parse", "HEAD"]:
+            return CommandResult(stdout="abc1234567890\n", stderr="", returncode=0)
+        raise AssertionError(f"Unhandled command: {command}")
+
+    executor = RepoExecutorService(
+        project_service,
+        PromptBuilder(),
+        workspace_root=TEST_IMPLEMENTATIONS_DIR,
+        command_runner=fake_runner,
+    )
+
+    project = asyncio.run(executor.execute(project_id, lambda _message: None))
+
+    assert project.implement.run_status == "completed"
+    assert claude_runs == 2
+    assert (TEST_IMPLEMENTATIONS_DIR / project_id / "client" / "src" / "main.tsx").exists()
+    assert (TEST_IMPLEMENTATIONS_DIR / project_id / "server" / "src" / "index.ts").exists()
+
+
+def test_repo_executor_fails_when_only_scaffold_remains():
+    r = client.post("/projects", json={"idea": "Build a notes app", "name": "Demo Notes"})
+    assert r.status_code == 200
+    project_id = r.json()["id"]
+
+    for stage in ["vision", "requirements", "architecture", "backlog", "tests"]:
+        approved = client.put(f"/projects/{project_id}/{stage}", json={"data": {}, "approve": True})
+        assert approved.status_code == 200
+
+    repo_state = {"created": False, "owner": "demo-user", "name": "demo-notes", "branch": "main"}
+    claude_runs = 0
+
+    async def fake_runner(command, cwd, input_text):
+        nonlocal claude_runs
+        if command[:2] == ["git", "--version"]:
+            return CommandResult(stdout="git version 2.43.0\n", stderr="", returncode=0)
+        if command[:3] == ["gh", "auth", "status"]:
+            return CommandResult(stdout="logged in\n", stderr="", returncode=0)
+        if command[:3] == ["claude", "auth", "status"]:
+            return CommandResult(stdout='{"authenticated":true}\n', stderr="", returncode=0)
+        if command[:4] == ["git", "config", "--get", "user.name"]:
+            return CommandResult(stdout="Demo User\n", stderr="", returncode=0)
+        if command[:4] == ["git", "config", "--get", "user.email"]:
+            return CommandResult(stdout="demo@example.com\n", stderr="", returncode=0)
+        if command[:4] == ["gh", "api", "user", "--jq"]:
+            return CommandResult(stdout="demo-user\n", stderr="", returncode=0)
+        if command[:3] == ["gh", "repo", "view"]:
+            if not repo_state["created"]:
+                return CommandResult(stdout="", stderr="not found\n", returncode=1)
+            payload = {
+                "name": repo_state["name"],
+                "owner": {"login": repo_state["owner"]},
+                "url": f"https://github.com/{repo_state['owner']}/{repo_state['name']}",
+                "defaultBranchRef": {"name": repo_state["branch"]},
+            }
+            return CommandResult(stdout=json.dumps(payload), stderr="", returncode=0)
+        if command[:3] == ["gh", "repo", "create"]:
+            repo_state["created"] = True
+            repo_state["name"] = command[3].split("/", 1)[1]
+            return CommandResult(stdout="created\n", stderr="", returncode=0)
+        if command[:5] == [
+            "git",
+            "-c",
+            "credential.helper=",
+            "-c",
+            "credential.helper=!gh auth git-credential",
+        ] and command[5] == "clone":
+            target = Path(command[-1])
+            target.mkdir(parents=True, exist_ok=True)
+            (target / ".git").mkdir(parents=True, exist_ok=True)
+            return CommandResult(stdout="cloned\n", stderr="", returncode=0)
+        if command[:3] == ["git", "remote", "set-url"]:
+            return CommandResult(stdout="", stderr="", returncode=0)
+        if command[:3] == ["git", "checkout", "-B"]:
+            assert cwd is not None
+            (cwd / ".git").mkdir(parents=True, exist_ok=True)
+            return CommandResult(stdout="", stderr="", returncode=0)
+        if "-p" in command and command[0] == "claude":
+            assert cwd is not None
+            claude_runs += 1
+            (cwd / "client").mkdir(parents=True, exist_ok=True)
+            (cwd / "server").mkdir(parents=True, exist_ok=True)
+            (cwd / "client" / "package.json").write_text('{"name":"client"}\n', encoding="utf-8")
+            (cwd / "server" / "package.json").write_text('{"name":"server"}\n', encoding="utf-8")
+            return CommandResult(stdout=json.dumps({"result": "Created scaffold only"}), stderr="", returncode=0)
+        raise AssertionError(f"Unhandled command: {command}")
+
+    executor = RepoExecutorService(
+        project_service,
+        PromptBuilder(),
+        workspace_root=TEST_IMPLEMENTATIONS_DIR,
+        command_runner=fake_runner,
+    )
+
+    try:
+        asyncio.run(executor.execute(project_id, lambda _message: None))
+        raise AssertionError("Expected scaffold-only execution to fail.")
+    except RuntimeError as exc:
+        assert "scaffold files" in str(exc)
+        assert claude_runs == 2
+
+
 def test_not_found():
     r = client.get("/projects/nonexistent-id")
     assert r.status_code == 404
@@ -379,6 +731,9 @@ if __name__ == "__main__":
     if TEST_ATTACHMENTS_DIR.exists():
         shutil.rmtree(TEST_ATTACHMENTS_DIR)
     TEST_ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
+    if TEST_IMPLEMENTATIONS_DIR.exists():
+        shutil.rmtree(TEST_IMPLEMENTATIONS_DIR)
+    TEST_IMPLEMENTATIONS_DIR.mkdir(parents=True, exist_ok=True)
 
     print("Running integration tests...\n")
 
@@ -390,6 +745,12 @@ if __name__ == "__main__":
         ("List projects", test_list_projects),
         ("Chat persistence and uploads", test_chat_persistence_and_uploads),
         ("Operation start and cancel", test_operation_start_and_cancel),
+        ("Repo executor happy path", test_repo_executor_happy_path),
+        ("Repo executor missing Claude command", test_repo_executor_missing_claude_command_is_friendly),
+        ("Repo executor falls back to npx", test_repo_executor_falls_back_to_npx_claude),
+        ("Git commands use gh auth helper", test_git_commands_are_wrapped_with_gh_auth),
+        ("Repo executor repairs scaffold output", test_repo_executor_repairs_scaffold_only_output),
+        ("Repo executor rejects scaffold-only output", test_repo_executor_fails_when_only_scaffold_remains),
         ("Not found handling", test_not_found),
     ]
 
@@ -413,5 +774,7 @@ if __name__ == "__main__":
         shutil.rmtree(TEST_DATA_DIR)
     if TEST_ATTACHMENTS_DIR.exists():
         shutil.rmtree(TEST_ATTACHMENTS_DIR)
+    if TEST_IMPLEMENTATIONS_DIR.exists():
+        shutil.rmtree(TEST_IMPLEMENTATIONS_DIR)
 
     exit(0 if failed == 0 else 1)

@@ -9,7 +9,7 @@ from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from config import ATTACHMENTS_DIR, DATA_DIR
+from config import ATTACHMENTS_DIR, DATA_DIR, IMPLEMENTATIONS_DIR
 from models import (
     ChatRefineRequest,
     ChatRefineResponse,
@@ -36,6 +36,7 @@ from services.attachments import AttachmentService
 from services.operations import OperationService
 from services.project import ProjectService
 from services.prompt_builder import PromptBuilder
+from services.repo_executor import RepoExecutorService
 
 logging.basicConfig(
     level=logging.INFO,
@@ -49,6 +50,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncGenerator:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
+    IMPLEMENTATIONS_DIR.mkdir(parents=True, exist_ok=True)
     logger.info("Data directory: %s", DATA_DIR.resolve())
     yield
 
@@ -73,6 +75,7 @@ pipeline_service = PipelineService(project_service)
 prompt_builder = PromptBuilder()
 attachment_service = AttachmentService()
 operation_service = OperationService()
+repo_executor = RepoExecutorService(project_service, prompt_builder)
 
 GENERATABLE_STAGES = {Stage.VISION, Stage.REQUIREMENTS, Stage.ARCHITECTURE, Stage.BACKLOG, Stage.TESTS}
 
@@ -514,17 +517,14 @@ async def start_implement_operation(project_id: str):
 
     def runner(progress):
         async def _run():
-            progress("Building implementation prompt")
-            project = project_service.get_project(project_id)
-            prompt_md = prompt_builder.generate_prompt(project)
-            project.implement.prompt = prompt_md
-            project.implement.status = StageStatus.APPROVED
-            project.implement.generated_at = _now()
-            project.current_stage = Stage.IMPLEMENT
-            project_service.save_project(project)
+            project = await repo_executor.execute(project_id, progress)
             return {
                 "project": project,
-                "statusMessage": "Implementation prompt ready",
+                "statusMessage": (
+                    f"Implementation repo ready: {project.implement.repo_url}"
+                    if project.implement.repo_url
+                    else "Implementation repo ready"
+                ),
             }
 
         return _run()
